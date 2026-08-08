@@ -437,21 +437,28 @@ function speakOne(id,i){
 }
 function startListening(id,i){
  if(!SR)return;
- if(pronState.listening)return;
+ if(pronState.listening){stopListening();return}
  const s=D.surahs[id],av=arabicVerses(s),target=av[i];
  pronState.listening=true; renderPron();
- const st=document.getElementById('pronStatus'); if(st)st.textContent='🎤 Dinliyorum… şimdi oku';
+ const st=document.getElementById('pronStatus'); if(st)st.textContent='🎤 Dinliyorum… şimdi oku (bitince otomatik durur, istersen tekrar basıp durdur)';
  recognizer=new SR();
- recognizer.lang='ar-SA'; recognizer.interimResults=false; recognizer.maxAlternatives=1;
+ recognizer.lang='ar-SA'; recognizer.continuous=false; recognizer.interimResults=false; recognizer.maxAlternatives=1;
  recognizer.onresult=(e)=>{
   const heard=e.results[0][0].transcript;
   const pct=pronunciationScore(target,heard);
   pronState.lastPct=pct; pronState.lastHeard=heard;
   if(!pronState.best[i]||pct>pronState.best[i])pronState.best[i]=pct;
+  try{recognizer.stop()}catch(err){}
  };
- recognizer.onerror=(e)=>{const st2=document.getElementById('pronStatus'); if(st2)st2.textContent=e.error==='not-allowed'?'Mikrofon izni verilmedi.':'Ses algılanamadı, tekrar dene.'};
- recognizer.onend=()=>{pronState.listening=false; renderPron()};
+ recognizer.onerror=(e)=>{const st2=document.getElementById('pronStatus'); if(st2)st2.textContent=e.error==='not-allowed'?'Mikrofon izni verilmedi.':e.error==='no-speech'?'Ses algılanamadı, tekrar dene.':'Bir hata oldu: '+e.error};
+ recognizer.onend=()=>{pronState.listening=false; clearTimeout(pronState.timeout); renderPron()};
+ pronState.timeout=setTimeout(()=>{try{recognizer&&recognizer.stop()}catch(err){}},8000);
  try{recognizer.start()}catch(e){pronState.listening=false; renderPron()}
+}
+function stopListening(){
+ if(recognizer){try{recognizer.stop()}catch(e){}}
+ clearTimeout(pronState.timeout);
+ pronState.listening=false; renderPron();
 }
 function shuffle(arr){const a=[...arr];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 function xpToLevel(xp){return {level:1+Math.floor(xp/100),inLevel:xp%100}}
