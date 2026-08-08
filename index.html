@@ -61,6 +61,7 @@
     <button data-route="home" class="active">🏠<span>Ana</span></button>
     <button data-route="overview">👀<span>Bakış</span></button>
     <button data-route="study">🎯<span>Çalış</span></button>
+    <button data-route="playlist">🎵<span>Dinle</span></button>
     <button data-route="progress">📊<span>İlerleme</span></button>
   </nav>
 
@@ -170,7 +171,7 @@
 };
 </script>
   <script>const D=window.APP_DATA;let state=Store.get();let route='home';let curParam=null;let detailOrigin=null;let studySession=null;let drill=null;
-const MAIN_ROUTES=['home','overview','study','progress'];
+const MAIN_ROUTES=['home','overview','study','playlist','progress'];
 const DETAIL_ROUTES=['surah'];
 let audioState={audio:null,tracks:[],index:0,playing:false,surahId:null,rate:1};
 const AUDIO_SOURCES=[
@@ -181,7 +182,7 @@ const AUDIO_SOURCES=[
 const app=document.getElementById('app');
 function sName(id){return D.surahs[id]?.name||id}
 function navActive(r){document.querySelectorAll('.bottom-nav button').forEach(b=>b.classList.toggle('active',b.dataset.route===r))}
-function go(r,param){if(route==='surah'&&r!=='surah'){stopAudio();stopSpeak()}if(DETAIL_ROUTES.includes(r)&&!DETAIL_ROUTES.includes(route))detailOrigin={route,param:curParam};route=r;curParam=param;if(MAIN_ROUTES.includes(r))navActive(r);render(r,param);window.scrollTo({top:0,behavior:'smooth'})}
+function go(r,param){if(route==='surah'&&r!=='surah'){stopAudio();stopSpeak()}if(route==='playlist'&&r!=='playlist')pausePlaylist();if(DETAIL_ROUTES.includes(r)&&!DETAIL_ROUTES.includes(route))detailOrigin={route,param:curParam};route=r;curParam=param;if(MAIN_ROUTES.includes(r))navActive(r);render(r,param);window.scrollTo({top:0,behavior:'smooth'})}
 function detailBack(){if(detailOrigin)go(detailOrigin.route,detailOrigin.param);else go('overview')}
 function seq(plan){return `<div class="sequence">${plan.sureler.map((id,i)=>`<button class="surah-card" onclick="go('surah','${id}')"><small>${i+1}. rekât</small>${sName(id)}</button>${i<plan.sureler.length-1?'<span class="arrow">→</span>':''}`).join('')}</div>`}
 
@@ -583,28 +584,148 @@ async function analyzeSurahAudio(id){
   }
   if(!buffer)throw lastErr||new Error('ses indirilemedi');
   // Kayıt her sûrede besmeleyle başlıyor (Bismillâhirrahmânirrahîm), o da bir
-  // "parça" olarak sayılıyor. Bu yüzden ayet sayısı+1 parçaya bölüp ilkini
-  // (besmele) atıyoruz — yoksa 1. ayet kesiti yerine besmele gelir.
+  // "parça" olarak sayılıyor. Ayet sayısı+1 parçaya bölüp ilkini besmele
+  // olarak ayırıyoruz — sûre içi ayet kesitleri (segments) besmelesiz, ama
+  // besmelenin kendi kesiti de (basmala) ayrıca dışarı veriliyor; Dinle
+  // Listesi bunu kullanıyor.
   const allSegments=segmentBySilence(buffer,s.verses.length+1);
+  const basmala=allSegments[0];
   const segments=allSegments.slice(1);
-  return {status:'ready',segments,url};
+  return {status:'ready',segments,basmala,url};
  })();
  audioSegCache[id]={status:'loading',promise};
  try{const r=await promise; audioSegCache[id]=r; return r}
  catch(e){audioSegCache[id]={status:'error',error:e}; throw e}
 }
+function playClipRange(url,start,end){
+ return new Promise((resolve)=>{
+  const audio=document.getElementById('clipAudio');
+  if(!audio){resolve(false);return}
+  let settled=false;
+  const finish=(ok)=>{if(settled)return;settled=true;audio.removeEventListener('timeupdate',onTime);audio.removeEventListener('pause',onPause);resolve(ok)};
+  const onTime=()=>{if(audio.currentTime>=end-0.03){audio.pause();finish(true)}};
+  // Dışarıdan (Duraklat) çağrılan bir pause() hedefe ulaşmadan gelirse, promise
+  // sonsuza dek askıda kalmasın diye başarısız say — çağıran taraf zaten
+  // playlistState.playing kontrolüyle akışı düzgünce durduruyor.
+  const onPause=()=>finish(false);
+  audio.src=url; audio.currentTime=start;
+  audio.addEventListener('timeupdate',onTime);
+  audio.addEventListener('pause',onPause);
+  audio.play().catch(()=>finish(false));
+ });
+}
 function playAyahClip(id,i){
  return new Promise((resolve)=>{
   analyzeSurahAudio(id).then(({segments,url})=>{
    const seg=segments[i];
-   const audio=document.getElementById('clipAudio');
-   if(!audio||!seg){resolve(false);return}
-   audio.src=url; audio.currentTime=seg.start;
-   const onTime=()=>{if(audio.currentTime>=seg.end-0.03){audio.pause();audio.removeEventListener('timeupdate',onTime);resolve(true)}};
-   audio.addEventListener('timeupdate',onTime);
-   audio.play().catch(()=>resolve(false));
+   if(!seg){resolve(false);return}
+   playClipRange(url,seg.start,seg.end).then(resolve);
   }).catch(()=>resolve(false));
  });
+}
+function playBasmalaClip(id){
+ return new Promise((resolve)=>{
+  analyzeSurahAudio(id).then(({basmala,url})=>{
+   if(!basmala){resolve(false);return}
+   playClipRange(url,basmala.start,basmala.end).then(resolve);
+  }).catch(()=>resolve(false));
+ });
+}
+/* ---- Dinle Listesi (Çalma Listesi) ----
+   Bütün sûreleri, her birinin başında besmeleyle birlikte, sırayla baştan
+   sona dinlemeyi sağlar: önce (gerçek kayıttan) Arapça, sonra Türkçe anlamı.
+   Gerçek ses alınamazsa sentetik Arapçaya geri düşer. */
+const BASMALA={ar:'بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ',r:'Bismillâhirrahmânirrahîm.',m:'Rahmân ve Rahîm olan Allah\'ın adıyla.'};
+const PLAYLIST_ORDER=Object.entries(D.surahs).sort((a,b)=>a[1].number-b[1].number).map(([id])=>id);
+let playlistState={playing:false,surahIdx:0,step:'basmala',ayahIdx:0};
+function speakTextAsync(lang,text,gender,rate){
+ return new Promise(resolve=>{
+  speechSynthesis.cancel();
+  setTimeout(()=>{
+   let done=false; const finish=()=>{if(done)return;done=true;resolve()};
+   const u=new SpeechSynthesisUtterance(text);
+   u.lang=lang; u.rate=rate||0.9;
+   const v=pickVoice(lang.split('-')[0],gender); if(v)u.voice=v;
+   u.onend=finish; u.onerror=finish;
+   currentUtterance=u;
+   speechSynthesis.resume();
+   speechSynthesis.speak(u);
+   setTimeout(finish,Math.max(4000,text.length*140));
+  },150);
+ });
+}
+function setPlaylistStatus(t){const el=document.getElementById('playlistStatus');if(el)el.textContent=t}
+function startPlaylist(){
+ if(playlistState.playing)return;
+ playlistState.playing=true; playlistState.started=true;
+ speechSynthesis.cancel();
+ const unlock=new SpeechSynthesisUtterance(' '); unlock.volume=0; unlock.lang='tr-TR';
+ currentUtterance=unlock; speechSynthesis.speak(unlock);
+ renderPlaylist();
+ playlistAdvance();
+}
+function pausePlaylist(){
+ playlistState.playing=false;
+ if('speechSynthesis' in window)speechSynthesis.cancel();
+ const clip=document.getElementById('clipAudio'); if(clip)clip.pause();
+ renderPlaylist();
+}
+function restartPlaylist(){
+ playlistState={playing:false,surahIdx:0,step:'basmala',ayahIdx:0};
+ startPlaylist();
+}
+async function playlistAdvance(){
+ if(!playlistState.playing)return;
+ const id=PLAYLIST_ORDER[playlistState.surahIdx];
+ if(!id){playlistState.playing=false;setPlaylistStatus('🎉 Bütün sûreler bitti.');renderPlaylist();return}
+ const s=D.surahs[id];
+ renderPlaylist();
+ if(playlistState.step==='basmala'){
+  setPlaylistStatus(`${s.icon||'📖'} ${s.name} · Besmele — gerçek ses çalınıyor…`);
+  const ok=await playBasmalaClip(id);
+  if(!playlistState.playing)return;
+  if(!ok){await speakTextAsync('ar-SA',BASMALA.ar,null,0.82); if(!playlistState.playing)return}
+  setPlaylistStatus(`${s.icon||'📖'} ${s.name} · Besmele — Türkçe anlamı okunuyor…`);
+  await speakTextAsync('tr-TR',BASMALA.m,'male',0.95);
+  if(!playlistState.playing)return;
+  playlistState.step='ayah'; playlistState.ayahIdx=0;
+  playlistAdvance();
+  return;
+ }
+ const i=playlistState.ayahIdx;
+ if(i>=s.verses.length){
+  playlistState.surahIdx++; playlistState.step='basmala'; playlistState.ayahIdx=0;
+  playlistAdvance();
+  return;
+ }
+ setPlaylistStatus(`${s.icon||'📖'} ${s.name} · ${i+1}/${s.verses.length}. ayet — gerçek ses çalınıyor…`);
+ const ok=await playAyahClip(id,i);
+ if(!playlistState.playing)return;
+ if(!ok){await speakTextAsync('ar-SA',arabicVerses(s)[i],null,0.82); if(!playlistState.playing)return}
+ setPlaylistStatus(`${s.icon||'📖'} ${s.name} · ${i+1}/${s.verses.length}. ayet — Türkçe anlamı okunuyor…`);
+ await speakTextAsync('tr-TR',s.verses[i].m,'male',0.95);
+ if(!playlistState.playing)return;
+ playlistState.ayahIdx++;
+ playlistAdvance();
+}
+function renderPlaylist(){
+ const id=PLAYLIST_ORDER[playlistState.surahIdx];
+ const s=id?D.surahs[id]:null;
+ app.innerHTML=`<section class="card hero"><h2>🎵 Dinle Listesi</h2><p>Bütün sûreleri, besmeleyle başlayarak, sırayla baştan sona dinle: önce gerçek kıraat sesi, sonra Türkçe anlamı.</p></section>
+ <section class="card">
+ <div class="audio-controls" style="margin-bottom:10px">
+  ${playlistState.playing?`<button onclick="pausePlaylist()">⏸ Duraklat</button>`:`<button onclick="startPlaylist()">▶ ${playlistState.started?'Devam Et':'Başlat'}</button>`}
+  <button onclick="restartPlaylist()">↺ Baştan</button>
+ </div>
+ <audio id="clipAudio" style="display:none"></audio>
+ ${s?`<h2 class="surah-title">${s.icon||'📖'} ${s.name} Sûresi</h2>`:''}
+ <p class="muted" id="playlistStatus" style="min-height:20px">${playlistState.playing?'':'Başlamak için ▶ Başlat\'a bas.'}</p>
+ </section>
+ <section class="card"><h2>Sıra</h2>${PLAYLIST_ORDER.map((pid,idx)=>{
+  const p=D.surahs[pid];
+  const active=idx===playlistState.surahIdx&&playlistState.playing;
+  return `<div class="section-title" style="${active?'font-weight:800;color:var(--green)':''}"><span>${idx+1}. ${p.icon||'📖'} ${p.name}</span>${active?'<span class="badge">▶ Çalıyor</span>':''}</div>`;
+ }).join('')}</section>`;
 }
 function playRealAyah(id,i){
  const btn=document.getElementById('pronListenBtn'); const st=document.getElementById('pronListenStatus');
@@ -1003,7 +1124,7 @@ function renderProgress(){
  <button class="btn ghost" onclick="resetAll()">Tüm ilerlemeyi sıfırla</button>`;
 }
 function resetAll(){if(confirm('Tüm öğrenme ilerlemesi silinsin mi?')){Store.reset();state=Store.get();studySession=null;drill=null;renderProgress()}}
-function render(r,param){({home:renderHome,overview:renderOverview,study:renderStudy,progress:renderProgress,prayer:()=>renderPrayer(param),surah:()=>renderSurah(param)}[r]||renderHome)()}
+function render(r,param){({home:renderHome,overview:renderOverview,study:renderStudy,progress:renderProgress,playlist:renderPlaylist,prayer:()=>renderPrayer(param),surah:()=>renderSurah(param)}[r]||renderHome)()}
 document.querySelectorAll('.bottom-nav button').forEach(b=>b.onclick=()=>go(b.dataset.route));document.getElementById('themeBtn').onclick=()=>{document.documentElement.classList.toggle('dark');state.theme=document.documentElement.classList.contains('dark')?'dark':'light';Store.set(state)};if(state.theme==='dark')document.documentElement.classList.add('dark');renderHome();
 </script>
 </body>
