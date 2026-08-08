@@ -415,6 +415,7 @@ function renderPron(){
    <button id="micBtn" class="${pronState.listening?'active':''}" onclick="startListening('${pronState.surahId}',${i})">${pronState.listening?'⏹ Bitti, kontrol et':'🎤 Sen oku'}</button>
  </div>
  <p class="muted" id="pronStatus" style="text-align:center;min-height:18px">${pronState.statusMsg||''}</p>
+ <pre id="pronDebug" style="font-size:11px;color:var(--muted);background:var(--green2);border-radius:8px;padding:8px;white-space:pre-wrap;max-height:110px;overflow:auto">${(pronState.debugLog||[]).join('\n')||'(henüz olay yok)'}</pre>
  ${pronState.lastPct!==null?`
    <div class="progress" style="margin:8px 0"><span style="width:${pronState.lastPct}%;background:${pronState.lastPct>=85?'var(--green)':pronState.lastPct>=50?'var(--gold)':'var(--danger)'}"></span></div>
    <p style="text-align:center;font-weight:800;font-size:22px">%${pronState.lastPct}</p>
@@ -436,6 +437,10 @@ function speakOne(id,i){
  speechSynthesis.speak(u);
 }
 function setPronStatus(t){pronState.statusMsg=t;const el=document.getElementById('pronStatus');if(el)el.textContent=t}
+function logDebug(msg){
+ pronState.debugLog=(pronState.debugLog||[]).concat(`[${new Date().toTimeString().slice(0,8)}] ${msg}`).slice(-10);
+ const el=document.getElementById('pronDebug'); if(el)el.textContent=pronState.debugLog.join('\n');
+}
 function detachRecognizer(){
  if(!recognizer)return;
  recognizer.onresult=null; recognizer.onerror=null; recognizer.onend=null;
@@ -449,6 +454,7 @@ function finishListening(id,i){
  pronState.listening=false;
  const s=D.surahs[id],av=arabicVerses(s),target=av[i];
  const heard=(pronState.transcript||'').trim();
+ logDebug(`finishListening çağrıldı. transcript="${heard}"`);
  if(!heard){
   pronState.lastPct=null;
   setPronStatus('Ses algılanamadı. Mikrofona yakın ve net konuşarak tekrar dene.');
@@ -457,15 +463,17 @@ function finishListening(id,i){
   pronState.lastPct=pct; pronState.lastHeard=heard;
   if(pronState.best[i]===undefined||pct>pronState.best[i])pronState.best[i]=pct;
   setPronStatus('');
+  logDebug(`sonuç hesaplandı: %${pct}`);
  }
  renderPron();
 }
 function startListening(id,i){
- if(!SR)return;
+ if(!SR){logDebug('SpeechRecognition bu tarayıcıda yok!');return}
  if(pronState.listening){finishListening(id,i);return}
  detachRecognizer();
- pronState.listening=true; pronState.manualStop=false; pronState.transcript=''; pronState.lastPct=null; pronState.restarts=0;
+ pronState.listening=true; pronState.manualStop=false; pronState.transcript=''; pronState.lastPct=null; pronState.restarts=0; pronState.debugLog=[];
  setPronStatus('🎤 Dinliyorum… oku, bitince "Bitti, kontrol et"e bas.');
+ logDebug('Sen oku tıklandı, mikrofon başlatılıyor…');
  renderPron();
  const beginRecognition=()=>{
   recognizer=new SR();
@@ -476,24 +484,28 @@ function startListening(id,i){
     const res=e.results[idx];
     if(res.isFinal)finalTxt+=res[0].transcript+' ';else interimTxt+=res[0].transcript;
    }
-   if(finalTxt)pronState.transcript=(pronState.transcript||'')+finalTxt;
+   if(finalTxt){pronState.transcript=(pronState.transcript||'')+finalTxt; logDebug(`onresult (final): "${finalTxt.trim()}"`)}
+   else logDebug(`onresult (ara/geçici): "${interimTxt.trim()}"`);
    setPronStatus('🎤 Duyuyorum: '+((pronState.transcript||'')+interimTxt||'…'));
   };
   recognizer.onerror=(e)=>{
+   logDebug(`onerror: ${e.error}`);
    if(e.error==='no-speech'||e.error==='aborted')return;
    pronState.manualStop=true;
    setPronStatus(e.error==='not-allowed'?'Mikrofon izni verilmedi.':'Mikrofon hatası: '+e.error+'. Tekrar dene.');
   };
   recognizer.onend=()=>{
+   logDebug('onend tetiklendi');
    if(!pronState.listening)return;
    if(pronState.manualStop){finishListening(id,i);return}
    // Tarayıcı kısa bir sessizlikte kendiliğinden durdurmuş olabilir — kullanıcı
    // "Bitti, kontrol et"e basmadıysa dinlemeye kesintisizmiş gibi devam et.
    pronState.restarts=(pronState.restarts||0)+1;
    if(pronState.restarts>15){setPronStatus('Mikrofon sürekli kesiliyor. Tekrar dene.');finishListening(id,i);return}
+   logDebug(`otomatik yeniden başlatılıyor (#${pronState.restarts})`);
    try{beginRecognition()}catch(e){finishListening(id,i)}
   };
-  try{recognizer.start()}catch(e){setPronStatus('Mikrofon başlatılamadı, tekrar dene.'); pronState.manualStop=true; finishListening(id,i)}
+  try{recognizer.start()}catch(e){logDebug('start() hata fırlattı: '+e.message);setPronStatus('Mikrofon başlatılamadı, tekrar dene.'); pronState.manualStop=true; finishListening(id,i)}
  };
  beginRecognition();
  pronState.timeout=setTimeout(()=>{if(pronState.listening)finishListening(id,i)},25000);
