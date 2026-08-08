@@ -257,8 +257,9 @@ function renderSurah(id){
  </div>
  <div class="tabs"><button class="active" onclick="tab(this,'arabicTab')">Arapça</button><button onclick="tab(this,'versesTab')">Okunuş + Anlam</button><button onclick="tab(this,'pronTab');initPron('${id}')">🎤 Telaffuz Testi</button></div>
  <div id="arabicTab" class="tab-pane arabic">${s.arabic}</div>
+ <audio id="clipAudio" style="display:none"></audio>
  <div id="versesTab" class="tab-pane verses hidden">
-  <button class="btn secondary" id="speakBtn" onclick="toggleSpeak('${id}')">🔊 Ayet ayet sesli oku (Arapça → Türkçe anlam)</button>
+  <button class="btn secondary" id="speakBtn" onclick="toggleSpeak('${id}')">🔊 Ayet ayet sesli oku (gerçek kıraat → Türkçe anlam)</button>
   <p class="muted" id="speakStatus" style="text-align:center;margin:8px 0"></p>
   ${s.verses.map((v,i)=>`<div class="verse-row" id="vrow${i}"><span class="verse-no">${i+1}</span><div><p class="v-read">${v.r}</p><p class="v-mean">${v.m}</p></div></div>`).join('')}${s.note?`<p class="muted" style="margin-top:10px">${s.note}</p>`:''}
  </div>
@@ -313,7 +314,17 @@ if('speechSynthesis' in window){
  const loadVoices=()=>{ttsVoices=speechSynthesis.getVoices()};
  speechSynthesis.onvoiceschanged=loadVoices; loadVoices();
 }
-function pickVoice(langPrefix){return ttsVoices.find(v=>v.lang&&v.lang.toLowerCase().startsWith(langPrefix))}
+function pickVoice(langPrefix,gender){
+ const cands=ttsVoices.filter(v=>v.lang&&v.lang.toLowerCase().startsWith(langPrefix));
+ if(!gender)return cands[0];
+ // Web Speech API sesin cinsiyetini standart bir alanla vermiyor; bazı
+ // tarayıcılar/işletim sistemleri isimde belirtiyor (ör. "Turkish Male",
+ // "Microsoft Ahmet"). Bulunabilirse tercih ediyoruz, yoksa ilk sesi kullanıyoruz.
+ const maleNames=/male|erkek|ahmet|mehmet|emre|murat|kerem|onur/i;
+ const femaleNames=/female|kadın|yelda|filiz|seda|zeynep/i;
+ const rx=gender==='male'?maleNames:femaleNames;
+ return cands.find(v=>rx.test(v.name))||cands.find(v=>!(gender==='male'?femaleNames:maleNames).test(v.name))||cands[0];
+}
 function arabicVerses(s){return s.arabic.split('۝').map(x=>x.trim()).filter(Boolean)}
 function setSpeakStatus(t){const el=document.getElementById('speakStatus');if(el)el.textContent=t}
 function highlightVerseRow(i){document.querySelectorAll('.verse-row').forEach(el=>el.classList.remove('active'));const row=document.getElementById(`vrow${i}`);if(row){row.classList.add('active');row.scrollIntoView({block:'center',behavior:'smooth'})}}
@@ -325,32 +336,38 @@ function toggleSpeak(id){
  const btn=document.getElementById('speakBtn');if(btn)btn.textContent='⏹ Durdur';
  speakVerse(id,0);
 }
-function speakVerse(id,i){
- const s=D.surahs[id],av=arabicVerses(s);
+async function speakVerse(id,i){
+ const s=D.surahs[id];
  if(!ttsState.playing||i>=s.verses.length){stopSpeak();setSpeakStatus(i>=s.verses.length?'Bitti.':'');return}
  ttsState.idx=i;
  highlightVerseRow(i);
- setSpeakStatus(`${i+1}/${s.verses.length} · Arapça okunuyor…`);
- const uAr=new SpeechSynthesisUtterance(av[i]||'');
- uAr.lang='ar-SA'; uAr.rate=0.82;
- const vAr=pickVoice('ar'); if(vAr)uAr.voice=vAr;
- uAr.onend=()=>{
+ setSpeakStatus(`${i+1}/${s.verses.length} · Gerçek kıraat sesi çalınıyor…`);
+ const ok=await playAyahClip(id,i);
+ if(!ttsState.playing||ttsState.idx!==i)return;
+ if(!ok){
+  // Gerçek ses kesiti alınamazsa (CORS/ağ), sentetik Arapça sese geri düş.
+  await new Promise(res=>{
+   const uAr=new SpeechSynthesisUtterance(arabicVerses(s)[i]||'');
+   uAr.lang='ar-SA'; uAr.rate=0.82;
+   const vAr=pickVoice('ar'); if(vAr)uAr.voice=vAr;
+   uAr.onend=res; uAr.onerror=res;
+   speechSynthesis.speak(uAr);
+  });
   if(!ttsState.playing||ttsState.idx!==i)return;
-  setSpeakStatus(`${i+1}/${s.verses.length} · Türkçe anlamı okunuyor…`);
-  const uTr=new SpeechSynthesisUtterance(s.verses[i].m);
-  uTr.lang='tr-TR'; uTr.rate=0.95;
-  const vTr=pickVoice('tr'); if(vTr)uTr.voice=vTr;
-  uTr.onend=()=>{if(ttsState.playing&&ttsState.idx===i)speakVerse(id,i+1)};
-  uTr.onerror=()=>{if(ttsState.playing&&ttsState.idx===i)speakVerse(id,i+1)};
-  speechSynthesis.speak(uTr);
- };
- uAr.onerror=()=>{if(ttsState.playing&&ttsState.idx===i)speakVerse(id,i+1)};
- speechSynthesis.speak(uAr);
+ }
+ setSpeakStatus(`${i+1}/${s.verses.length} · Türkçe anlamı okunuyor…`);
+ const uTr=new SpeechSynthesisUtterance(s.verses[i].m);
+ uTr.lang='tr-TR'; uTr.rate=0.95;
+ const vTr=pickVoice('tr','male'); if(vTr)uTr.voice=vTr;
+ uTr.onend=()=>{if(ttsState.playing&&ttsState.idx===i)speakVerse(id,i+1)};
+ uTr.onerror=()=>{if(ttsState.playing&&ttsState.idx===i)speakVerse(id,i+1)};
+ speechSynthesis.speak(uTr);
 }
 function stopSpeak(){
  ttsState.playing=false;
  if('speechSynthesis' in window)speechSynthesis.cancel();
- const btn=document.getElementById('speakBtn');if(btn)btn.textContent='🔊 Ayet ayet sesli oku (Arapça → Türkçe anlam)';
+ const clip=document.getElementById('clipAudio'); if(clip)clip.pause();
+ const btn=document.getElementById('speakBtn');if(btn)btn.textContent='🔊 Ayet ayet sesli oku (gerçek kıraat → Türkçe anlam)';
  document.querySelectorAll('.verse-row').forEach(el=>el.classList.remove('active'));
 }
 
@@ -445,7 +462,6 @@ function renderPron(){
    <button id="pronListenBtn" onclick="playRealAyah('${pronState.surahId}',${i})">🔊 Dinle</button>
    <button id="micBtn" class="${pronState.listening?'active':''}" onclick="startListening('${pronState.surahId}',${i})">${pronState.listening?'⏹ Bitti, kontrol et':'🎤 Sen oku'}</button>
  </div>
- <audio id="pronAudio" preload="none" style="display:none"></audio>
  <p class="muted" id="pronListenStatus" style="text-align:center;min-height:16px;font-size:12px"></p>
  <p class="muted" id="pronStatus" style="text-align:center;min-height:18px">${pronState.statusMsg||''}</p>
  <pre id="pronDebug" style="font-size:11px;color:var(--muted);background:var(--green2);border-radius:8px;padding:8px;white-space:pre-wrap;max-height:110px;overflow:auto">${(pronState.debugLog||[]).join('\n')||'(henüz olay yok)'}</pre>
@@ -542,22 +558,26 @@ async function analyzeSurahAudio(id){
  try{const r=await promise; audioSegCache[id]=r; return r}
  catch(e){audioSegCache[id]={status:'error',error:e}; throw e}
 }
+function playAyahClip(id,i){
+ return new Promise((resolve)=>{
+  analyzeSurahAudio(id).then(({segments,url})=>{
+   const seg=segments[i];
+   const audio=document.getElementById('clipAudio');
+   if(!audio||!seg){resolve(false);return}
+   audio.src=url; audio.currentTime=seg.start;
+   const onTime=()=>{if(audio.currentTime>=seg.end-0.03){audio.pause();audio.removeEventListener('timeupdate',onTime);resolve(true)}};
+   audio.addEventListener('timeupdate',onTime);
+   audio.play().catch(()=>resolve(false));
+  }).catch(()=>resolve(false));
+ });
+}
 function playRealAyah(id,i){
  const btn=document.getElementById('pronListenBtn'); const st=document.getElementById('pronListenStatus');
  if(btn)btn.disabled=true;
  if(st)st.textContent=audioSegCache[id]?.status==='ready'?'':'🔎 Gerçek ses kesiti hazırlanıyor (ilk seferde biraz sürebilir)…';
- analyzeSurahAudio(id).then(({segments,url})=>{
-  const seg=segments[i];
-  const audio=document.getElementById('pronAudio');
-  if(!audio||!seg){throw new Error('kesit yok')}
-  audio.src=url; audio.currentTime=seg.start;
-  const onTime=()=>{if(audio.currentTime>=seg.end-0.03){audio.pause();audio.removeEventListener('timeupdate',onTime)}};
-  audio.addEventListener('timeupdate',onTime);
-  audio.play().then(()=>{if(st)st.textContent='🎧 Gerçek kıraat sesinden dinliyorsun.'}).catch(()=>{throw new Error('oynatılamadı')});
-  if(btn)btn.disabled=false;
- }).catch(()=>{
-  if(st)st.textContent='Gerçek ses kesiti alınamadı (tarayıcı izin vermedi), yaklaşık sentetik seslendirme çalıyor.';
-  speakOne(id,i);
+ playAyahClip(id,i).then(ok=>{
+  if(ok){if(st)st.textContent='🎧 Gerçek kıraat sesinden dinliyorsun.'}
+  else{if(st)st.textContent='Gerçek ses kesiti alınamadı (tarayıcı izin vermedi), yaklaşık sentetik seslendirme çalıyor.'; speakOne(id,i)}
   if(btn)btn.disabled=false;
  });
 }
