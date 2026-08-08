@@ -261,6 +261,7 @@ function renderSurah(id){
  <div id="versesTab" class="tab-pane verses hidden">
   <button class="btn secondary" id="speakBtn" onclick="toggleSpeak('${id}')">🔊 Ayet ayet sesli oku (gerçek kıraat → Türkçe anlam)</button>
   <p class="muted" id="speakStatus" style="text-align:center;margin:8px 0"></p>
+  <pre id="speakDebug" style="font-size:11px;color:var(--muted);background:var(--green2);border-radius:8px;padding:8px;white-space:pre-wrap;max-height:110px;overflow:auto;margin-bottom:10px">${(ttsState.debugLog||[]).join('\n')||'(henüz olay yok)'}</pre>
   ${s.verses.map((v,i)=>`<div class="verse-row" id="vrow${i}"><span class="verse-no">${i+1}</span><div><p class="v-read">${v.r}</p><p class="v-mean">${v.m}</p></div></div>`).join('')}${s.note?`<p class="muted" style="margin-top:10px">${s.note}</p>`:''}
  </div>
  <div id="pronTab" class="tab-pane hidden"></div></section>
@@ -310,6 +311,11 @@ function tab(btn,id){document.querySelectorAll('.tabs button').forEach(x=>x.clas
    hangi cümlenin ne anlama geldiğini kulakla da pekiştirmek için. */
 let ttsState={playing:false,idx:0,surahId:null};
 let ttsVoices=[];
+let currentUtterance=null; // Safari çöp toplayıcısı referanssız utterance'ı sessizce iptal edebiliyor
+function logSpeak(msg){
+ ttsState.debugLog=(ttsState.debugLog||[]).concat(`[${new Date().toTimeString().slice(0,8)}] ${msg}`).slice(-10);
+ const el=document.getElementById('speakDebug'); if(el)el.textContent=ttsState.debugLog.join('\n');
+}
 if('speechSynthesis' in window){
  const loadVoices=()=>{ttsVoices=speechSynthesis.getVoices()};
  speechSynthesis.onvoiceschanged=loadVoices; loadVoices();
@@ -342,7 +348,9 @@ async function speakVerse(id,i){
  ttsState.idx=i;
  highlightVerseRow(i);
  setSpeakStatus(`${i+1}/${s.verses.length} · Gerçek kıraat sesi çalınıyor…`);
+ logSpeak(`Ayet ${i+1}: gerçek ses kesiti deneniyor…`);
  const ok=await playAyahClip(id,i);
+ logSpeak(`Ayet ${i+1}: gerçek ses ${ok?'çaldı':'alınamadı'}`);
  if(!ttsState.playing||ttsState.idx!==i)return;
  if(!ok){
   // Gerçek ses kesiti alınamazsa (CORS/ağ), sentetik Arapça sese geri düş.
@@ -351,6 +359,7 @@ async function speakVerse(id,i){
    uAr.lang='ar-SA'; uAr.rate=0.82;
    const vAr=pickVoice('ar'); if(vAr)uAr.voice=vAr;
    uAr.onend=res; uAr.onerror=res;
+   currentUtterance=uAr;
    speechSynthesis.speak(uAr);
   });
   if(!ttsState.playing||ttsState.idx!==i)return;
@@ -360,19 +369,22 @@ async function speakVerse(id,i){
  // arda çağrılırsa bazen sessizce hiçbir şey yapmıyor (bilinen bir tarayıcı
  // hatası). cancel() + kısa bir gecikme bunu güvenilir hâle getiriyor.
  speechSynthesis.cancel();
- await new Promise(res=>setTimeout(res,120));
+ await new Promise(res=>setTimeout(res,150));
  if(!ttsState.playing||ttsState.idx!==i)return;
  let advanced=false;
- const advance=()=>{if(advanced)return;advanced=true;if(ttsState.playing&&ttsState.idx===i)speakVerse(id,i+1)};
+ const advance=(why)=>{if(advanced)return;advanced=true;logSpeak(`Ayet ${i+1}: Türkçe ilerletildi (${why})`);if(ttsState.playing&&ttsState.idx===i)speakVerse(id,i+1)};
  const uTr=new SpeechSynthesisUtterance(s.verses[i].m);
  uTr.lang='tr-TR'; uTr.rate=0.95;
  const vTr=pickVoice('tr','male'); if(vTr)uTr.voice=vTr;
- uTr.onend=advance;
- uTr.onerror=advance;
+ logSpeak(`Ayet ${i+1}: Türkçe konuşma başlıyor, ses="${vTr?vTr.name:'(varsayılan)'}" — ${ttsVoices.length} ses tanımlı`);
+ uTr.onstart=()=>logSpeak(`Ayet ${i+1}: onstart tetiklendi`);
+ uTr.onend=()=>advance('onend');
+ uTr.onerror=(e)=>{logSpeak(`Ayet ${i+1}: onerror ${e.error||'?'}`);advance('onerror')};
+ currentUtterance=uTr;
  speechSynthesis.speak(uTr);
  // Bazı tarayıcılarda hiç olay tetiklenmeyip sonsuza dek bekleyebiliyor;
  // metin uzunluğuna göre makul bir süre sonra yine de ilerlet.
- setTimeout(advance,Math.max(4000,s.verses[i].m.length*140));
+ setTimeout(()=>advance('zaman aşımı'),Math.max(4000,s.verses[i].m.length*140));
 }
 function stopSpeak(){
  ttsState.playing=false;
