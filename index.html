@@ -457,7 +457,9 @@ function finishListening(id,i){
  logDebug(`finishListening çağrıldı. transcript="${heard}"`);
  if(!heard){
   pronState.lastPct=null;
-  setPronStatus('Ses algılanamadı. Mikrofona yakın ve net konuşarak tekrar dene.');
+  setPronStatus(pronState.gotAnyResult
+   ?'Ses algılanamadı. Mikrofona yakın ve net konuşarak tekrar dene.'
+   :'Cihazın Arapça sesli tanımayı desteklemiyor olabilir. Chrome kullandığından ve cihaz dilinde Arapça ses tanıma paketinin kurulu olduğundan emin ol.');
  }else{
   const pct=pronunciationScore(target,heard);
   pronState.lastPct=pct; pronState.lastHeard=heard;
@@ -467,18 +469,22 @@ function finishListening(id,i){
  }
  renderPron();
 }
+const PRON_LANGS=['ar-SA','ar','ar-EG'];
 function startListening(id,i){
  if(!SR){logDebug('SpeechRecognition bu tarayıcıda yok!');return}
  if(pronState.listening){finishListening(id,i);return}
  detachRecognizer();
- pronState.listening=true; pronState.manualStop=false; pronState.transcript=''; pronState.lastPct=null; pronState.restarts=0; pronState.debugLog=[];
+ pronState.listening=true; pronState.manualStop=false; pronState.transcript=''; pronState.lastPct=null;
+ pronState.restarts=0; pronState.debugLog=[]; pronState.langIdx=0; pronState.gotAnyResult=false;
  setPronStatus('🎤 Dinliyorum… oku, bitince "Bitti, kontrol et"e bas.');
  logDebug('Sen oku tıklandı, mikrofon başlatılıyor…');
  renderPron();
  const beginRecognition=()=>{
   recognizer=new SR();
-  recognizer.lang='ar-SA'; recognizer.continuous=true; recognizer.interimResults=true; recognizer.maxAlternatives=1;
+  recognizer.lang=PRON_LANGS[pronState.langIdx]; recognizer.continuous=true; recognizer.interimResults=true; recognizer.maxAlternatives=1;
+  logDebug(`dil: ${recognizer.lang}`);
   recognizer.onresult=(e)=>{
+   pronState.gotAnyResult=true;
    let finalTxt='',interimTxt='';
    for(let idx=e.resultIndex;idx<e.results.length;idx++){
     const res=e.results[idx];
@@ -498,11 +504,15 @@ function startListening(id,i){
    logDebug('onend tetiklendi');
    if(!pronState.listening)return;
    if(pronState.manualStop){finishListening(id,i);return}
-   // Tarayıcı kısa bir sessizlikte kendiliğinden durdurmuş olabilir — kullanıcı
-   // "Bitti, kontrol et"e basmadıysa dinlemeye kesintisizmiş gibi devam et.
    pronState.restarts=(pronState.restarts||0)+1;
-   if(pronState.restarts>15){setPronStatus('Mikrofon sürekli kesiliyor. Tekrar dene.');finishListening(id,i);return}
-   logDebug(`otomatik yeniden başlatılıyor (#${pronState.restarts})`);
+   // Birkaç denemede hiç sonuç alınamadıysa, cihazın desteklemediği bir dil kodu
+   // olabilir — sırasıyla başka Arapça dil koduna geçip tekrar dene.
+   if(pronState.restarts%4===0&&!pronState.gotAnyResult&&pronState.langIdx<PRON_LANGS.length-1){
+    pronState.langIdx++;
+    logDebug(`hiç ses alınamadı, "${PRON_LANGS[pronState.langIdx]}" diliyle deneniyor…`);
+    setPronStatus(`🎤 Farklı bir dil koduyla deneniyor… oku`);
+   }
+   if(pronState.restarts>16){finishListening(id,i);return}
    try{beginRecognition()}catch(e){finishListening(id,i)}
   };
   try{recognizer.start()}catch(e){logDebug('start() hata fırlattı: '+e.message);setPronStatus('Mikrofon başlatılamadı, tekrar dene.'); pronState.manualStop=true; finishListening(id,i)}
