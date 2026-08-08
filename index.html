@@ -394,7 +394,7 @@ function initPron(id){
 function pronGo(delta){
  const s=D.surahs[pronState.surahId];
  pronState.idx=Math.max(0,Math.min(s.verses.length-1,pronState.idx+delta));
- pronState.lastPct=null;pronState.lastHeard='';
+ pronState.lastPct=null;pronState.lastHeard='';pronState.statusMsg='';
  renderPron();
 }
 function renderPron(){
@@ -406,20 +406,20 @@ function renderPron(){
   return;
  }
  el.innerHTML=`
- <div class="game-top"><span class="badge">Ayet ${i+1}/${s.verses.length}</span>${best?`<span class="badge">En iyi: %${best}</span>`:''}</div>
- <p class="muted" style="text-align:center">Önce dinle, sonra aynısını mikrofona söyle. %100 olana kadar istediğin kadar dene.</p>
+ <div class="game-top"><span class="badge">Ayet ${i+1}/${s.verses.length}</span>${best!==undefined?`<span class="badge">En iyi: %${best}</span>`:''}</div>
+ <p class="muted" style="text-align:center">Önce dinle, sonra "Sen oku"ya bas, ayeti sonuna kadar oku, bitince "Bitti, kontrol et"e bas.</p>
  <div class="arabic" style="font-size:26px;margin:14px 0">${av[i]}</div>
  <p class="v-read" style="text-align:center">${s.verses[i].r}</p>
  <div class="audio-controls" style="margin:14px 0">
    <button onclick="speakOne('${pronState.surahId}',${i})">🔊 Dinle</button>
-   <button id="micBtn" class="${pronState.listening?'active':''}" onclick="startListening('${pronState.surahId}',${i})">🎤 ${pronState.listening?'Dinliyor…':'Sen oku'}</button>
+   <button id="micBtn" class="${pronState.listening?'active':''}" onclick="startListening('${pronState.surahId}',${i})">${pronState.listening?'⏹ Bitti, kontrol et':'🎤 Sen oku'}</button>
  </div>
- <p class="muted" id="pronStatus" style="text-align:center;min-height:18px"></p>
+ <p class="muted" id="pronStatus" style="text-align:center;min-height:18px">${pronState.statusMsg||''}</p>
  ${pronState.lastPct!==null?`
-   <div class="progress" style="margin:8px 0"><span style="width:${pronState.lastPct}%;background:${pronState.lastPct>=90?'var(--green)':pronState.lastPct>=60?'var(--gold)':'var(--danger)'}"></span></div>
+   <div class="progress" style="margin:8px 0"><span style="width:${pronState.lastPct}%;background:${pronState.lastPct>=85?'var(--green)':pronState.lastPct>=50?'var(--gold)':'var(--danger)'}"></span></div>
    <p style="text-align:center;font-weight:800;font-size:22px">%${pronState.lastPct}</p>
+   <p style="text-align:center;font-weight:800">${pronState.lastPct>=85?'✅ Doğru okudun!':pronState.lastPct>=50?'🟡 Yaklaştın, tekrar dene':'❌ Yanlış/eksik, tekrar dene'}</p>
    <p class="muted" style="text-align:center">Duyduğum: “${pronState.lastHeard||'—'}”</p>
-   ${pronState.lastPct>=90?'<p style="text-align:center">✅ Çok iyi!</p>':'<p class="muted" style="text-align:center">Tekrar dene, yaklaşıyorsun.</p>'}
  `:''}
  <div class="audio-controls" style="margin-top:14px">
    <button onclick="pronGo(-1)" ${i===0?'disabled':''}>← Önceki</button>
@@ -435,30 +435,48 @@ function speakOne(id,i){
  const v=pickVoice('ar'); if(v)u.voice=v;
  speechSynthesis.speak(u);
 }
-function startListening(id,i){
- if(!SR)return;
- if(pronState.listening){stopListening();return}
- const s=D.surahs[id],av=arabicVerses(s),target=av[i];
- pronState.listening=true; renderPron();
- const st=document.getElementById('pronStatus'); if(st)st.textContent='🎤 Dinliyorum… şimdi oku (bitince otomatik durur, istersen tekrar basıp durdur)';
- recognizer=new SR();
- recognizer.lang='ar-SA'; recognizer.continuous=false; recognizer.interimResults=false; recognizer.maxAlternatives=1;
- recognizer.onresult=(e)=>{
-  const heard=e.results[0][0].transcript;
-  const pct=pronunciationScore(target,heard);
-  pronState.lastPct=pct; pronState.lastHeard=heard;
-  if(!pronState.best[i]||pct>pronState.best[i])pronState.best[i]=pct;
-  try{recognizer.stop()}catch(err){}
- };
- recognizer.onerror=(e)=>{const st2=document.getElementById('pronStatus'); if(st2)st2.textContent=e.error==='not-allowed'?'Mikrofon izni verilmedi.':e.error==='no-speech'?'Ses algılanamadı, tekrar dene.':'Bir hata oldu: '+e.error};
- recognizer.onend=()=>{pronState.listening=false; clearTimeout(pronState.timeout); renderPron()};
- pronState.timeout=setTimeout(()=>{try{recognizer&&recognizer.stop()}catch(err){}},8000);
- try{recognizer.start()}catch(e){pronState.listening=false; renderPron()}
-}
-function stopListening(){
+function setPronStatus(t){pronState.statusMsg=t;const el=document.getElementById('pronStatus');if(el)el.textContent=t}
+function finishListening(id,i){
  if(recognizer){try{recognizer.stop()}catch(e){}}
  clearTimeout(pronState.timeout);
- pronState.listening=false; renderPron();
+ pronState.listening=false;
+ const s=D.surahs[id],av=arabicVerses(s),target=av[i];
+ const heard=(pronState.transcript||'').trim();
+ if(!heard){
+  pronState.lastPct=null;
+  setPronStatus('Ses algılanamadı. Mikrofona yakın ve net konuşarak tekrar dene.');
+ }else{
+  const pct=pronunciationScore(target,heard);
+  pronState.lastPct=pct; pronState.lastHeard=heard;
+  if(pronState.best[i]===undefined||pct>pronState.best[i])pronState.best[i]=pct;
+  setPronStatus('');
+ }
+ renderPron();
+}
+function startListening(id,i){
+ if(!SR)return;
+ if(pronState.listening){finishListening(id,i);return}
+ pronState.listening=true; pronState.transcript=''; pronState.lastPct=null;
+ setPronStatus('🎤 Dinliyorum… oku, bitince "Bitti, kontrol et"e bas.');
+ renderPron();
+ recognizer=new SR();
+ recognizer.lang='ar-SA'; recognizer.continuous=true; recognizer.interimResults=true; recognizer.maxAlternatives=1;
+ recognizer.onresult=(e)=>{
+  let finalTxt='',interimTxt='';
+  for(let idx=e.resultIndex;idx<e.results.length;idx++){
+   const res=e.results[idx];
+   if(res.isFinal)finalTxt+=res[0].transcript+' ';else interimTxt+=res[0].transcript;
+  }
+  if(finalTxt)pronState.transcript=(pronState.transcript||'')+finalTxt;
+  setPronStatus('🎤 Duyuyorum: '+((pronState.transcript||'')+interimTxt||'…'));
+ };
+ recognizer.onerror=(e)=>{
+  if(e.error==='no-speech'||e.error==='aborted')return;
+  setPronStatus(e.error==='not-allowed'?'Mikrofon izni verilmedi.':'Bir hata oldu: '+e.error);
+ };
+ recognizer.onend=()=>{if(pronState.listening)finishListening(id,i)};
+ pronState.timeout=setTimeout(()=>{if(pronState.listening)finishListening(id,i)},20000);
+ try{recognizer.start()}catch(e){pronState.listening=false; setPronStatus('Mikrofon başlatılamadı.'); renderPron()}
 }
 function shuffle(arr){const a=[...arr];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 function xpToLevel(xp){return {level:1+Math.floor(xp/100),inLevel:xp%100}}
