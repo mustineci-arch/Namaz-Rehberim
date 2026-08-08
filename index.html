@@ -453,7 +453,9 @@ function finishListening(id,i){
  detachRecognizer();
  pronState.listening=false;
  const s=D.surahs[id],av=arabicVerses(s),target=av[i];
- const heard=(pronState.transcript||'').trim();
+ // Bazı tarayıcılar (özellikle iOS) hiç "final" sonuç vermeyip sürekli "ara/geçici"
+ // sonuç gönderiyor. Final metin boşsa, elde edilen en son (en tam) ara sonucu kullan.
+ const heard=((pronState.transcript||'').trim())||((pronState.lastInterim||'').trim());
  logDebug(`finishListening çağrıldı. transcript="${heard}"`);
  if(!heard){
   pronState.lastPct=null;
@@ -475,7 +477,7 @@ function startListening(id,i){
  if(pronState.listening){finishListening(id,i);return}
  detachRecognizer();
  pronState.listening=true; pronState.manualStop=false; pronState.transcript=''; pronState.lastPct=null;
- pronState.restarts=0; pronState.debugLog=[]; pronState.langIdx=0; pronState.gotAnyResult=false;
+ pronState.restarts=0; pronState.debugLog=[]; pronState.langIdx=0; pronState.gotAnyResult=false; pronState.lastInterim='';
  setPronStatus('🎤 Dinliyorum… oku, bitince "Bitti, kontrol et"e bas.');
  logDebug('Sen oku tıklandı, mikrofon başlatılıyor…');
  renderPron();
@@ -491,7 +493,7 @@ function startListening(id,i){
     if(res.isFinal)finalTxt+=res[0].transcript+' ';else interimTxt+=res[0].transcript;
    }
    if(finalTxt){pronState.transcript=(pronState.transcript||'')+finalTxt; logDebug(`onresult (final): "${finalTxt.trim()}"`)}
-   else logDebug(`onresult (ara/geçici): "${interimTxt.trim()}"`);
+   if(interimTxt){pronState.lastInterim=interimTxt; logDebug(`onresult (ara/geçici): "${interimTxt.trim()}"`)}
    setPronStatus('🎤 Duyuyorum: '+((pronState.transcript||'')+interimTxt||'…'));
   };
   recognizer.onerror=(e)=>{
@@ -504,6 +506,10 @@ function startListening(id,i){
    logDebug('onend tetiklendi');
    if(!pronState.listening)return;
    if(pronState.manualStop){finishListening(id,i);return}
+   // Bu oturumda hiç "final" gelmediyse ama "ara/geçici" metin varsa, yeniden
+   // başlamadan önce onu kalıcı transkripte ekle — yoksa yeni oturum sıfırdan
+   // başlayınca önceki kelimeler kaybolur.
+   if(pronState.lastInterim){pronState.transcript=(pronState.transcript||'')+pronState.lastInterim+' '; pronState.lastInterim=''}
    pronState.restarts=(pronState.restarts||0)+1;
    // Birkaç denemede hiç sonuç alınamadıysa, cihazın desteklemediği bir dil kodu
    // olabilir — sırasıyla başka Arapça dil koduna geçip tekrar dene.
