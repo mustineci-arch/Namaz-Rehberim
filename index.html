@@ -361,6 +361,8 @@ function stopSpeak(){
    kıyaslar çünkü tanıma motorları çoğunlukla harekesiz metin döndürür. */
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 let pronState={surahId:null,idx:0,best:{},lastPct:null,lastHeard:'',listening:false};
+let wordMicState={listening:false,activeIdx:null};
+let wordRecognizer=null;
 let recognizer=null;
 function normalizeArabic(t){
  return (t||'')
@@ -395,7 +397,36 @@ function pronGo(delta){
  const s=D.surahs[pronState.surahId];
  pronState.idx=Math.max(0,Math.min(s.verses.length-1,pronState.idx+delta));
  pronState.lastPct=null;pronState.lastHeard='';pronState.statusMsg='';
+ pronState.alignment=null;pronState.wrongWords=null;pronState.wordScores={};
+ wordMicState={listening:false,activeIdx:null};
  renderPron();
+}
+function renderAlignedWords(align){
+ return align.map(a=>{
+  if(a.type==='correct')return `<span style="color:var(--green)">${a.target}</span>`;
+  if(a.type==='wrong')return `<span style="color:var(--danger);text-decoration:underline wavy" title="Duyduğum: ${a.heard||'?'}">${a.target}</span>`;
+  return `<span style="color:var(--muted);text-decoration:line-through">${a.target}</span>`;
+ }).join(' ');
+}
+function renderWordPractice(){
+ const words=pronState.wrongWords||[];
+ if(!words.length)return `<p style="text-align:center;color:var(--green);font-weight:800;margin-top:10px">🎉 Bütün kelimeleri doğru okudun!</p>`;
+ return `<section class="card" style="background:var(--green2);margin-top:14px">
+ <h3 style="margin:0 0 8px">🔍 Yanlış/eksik kelimeler — teker teker düzelt</h3>
+ <p class="muted" style="margin:0 0 10px">Kırmızı çizgili kelimeler yanlış söylenmiş, üstü çizili olanlar hiç söylenmemiş. Her birini dinle, sonra tekrar et.</p>
+ ${words.map((w,idx)=>{
+   const sc=pronState.wordScores?.[w];
+   const isActive=wordMicState.listening&&wordMicState.activeIdx===idx;
+   return `<div class="section-title" style="align-items:center">
+    <span style="font-size:20px">${w} ${sc!==undefined?`<span class="badge">${sc>=85?'✅':''} %${sc}</span>`:''}</span>
+    <span class="audio-controls" style="margin:0;width:auto">
+     <button onclick="speakWord(${idx})">🔊</button>
+     <button class="${isActive?'active':''}" onclick="startWordMic(${idx})">${isActive?'⏹':'🎤'}</button>
+    </span>
+   </div>`;
+ }).join('')}
+ <p class="muted" id="wordMicStatus" style="text-align:center;font-size:12px;min-height:16px"></p>
+ </section>`;
 }
 function renderPron(){
  const el=document.getElementById('pronTab');if(!el)return;
@@ -408,7 +439,7 @@ function renderPron(){
  el.innerHTML=`
  <div class="game-top"><span class="badge">Ayet ${i+1}/${s.verses.length}</span>${best!==undefined?`<span class="badge">En iyi: %${best}</span>`:''}</div>
  <p class="muted" style="text-align:center">Önce dinle, sonra "Sen oku"ya bas, ayeti sonuna kadar oku, bitince "Bitti, kontrol et"e bas.</p>
- <div class="arabic" style="font-size:26px;margin:14px 0">${av[i]}</div>
+ <div class="arabic" style="font-size:26px;margin:14px 0">${pronState.alignment?renderAlignedWords(pronState.alignment):av[i]}</div>
  <p class="v-read" style="text-align:center">${s.verses[i].r}</p>
  <div class="audio-controls" style="margin:14px 0">
    <button id="pronListenBtn" onclick="playRealAyah('${pronState.surahId}',${i})">🔊 Dinle</button>
@@ -423,6 +454,7 @@ function renderPron(){
    <p style="text-align:center;font-weight:800;font-size:22px">%${pronState.lastPct}</p>
    <p style="text-align:center;font-weight:800">${pronState.lastPct>=85?'✅ Doğru okudun!':pronState.lastPct>=50?'🟡 Yaklaştın, tekrar dene':'❌ Yanlış/eksik, tekrar dene'}</p>
    <p class="muted" style="text-align:center">Duyduğum: “${pronState.lastHeard||'—'}”</p>
+   ${renderWordPractice()}
  `:''}
  <div class="audio-controls" style="margin-top:14px">
    <button onclick="pronGo(-1)" ${i===0?'disabled':''}>← Önceki</button>
@@ -557,6 +589,107 @@ function finishListening(id,i){
   if(pronState.best[i]===undefined||pct>pronState.best[i])pronState.best[i]=pct;
   setPronStatus('');
   logDebug(`sonuç hesaplandı: %${pct}`);
+  computeWordAlignment(target,heard);
+ }
+ renderPron();
+}
+/* ---- Kelime kelime hata analizi ----
+   Hedef ayet ile duyulan metni kelime kelime hizalayarak hangi kelimenin
+   doğru, hangisinin yanlış söylendiğini (başka kelime duyulmuş) ve hangisinin
+   hiç söylenmediğini (atlanmış) buluyor. Kullanıcı sadece o kelimeleri tek tek
+   dinleyip tekrar deneyebiliyor. */
+function alignWords(targetNorm,heardNorm){
+ const m=targetNorm.length,n=heardNorm.length;
+ const dp=Array.from({length:m+1},()=>new Array(n+1).fill(0));
+ const bt=Array.from({length:m+1},()=>new Array(n+1).fill(''));
+ for(let i=0;i<=m;i++){dp[i][0]=i;if(i)bt[i][0]='D'}
+ for(let j=0;j<=n;j++){dp[0][j]=j;if(j)bt[0][j]='I'}
+ for(let i=1;i<=m;i++)for(let j=1;j<=n;j++){
+  if(targetNorm[i-1]===heardNorm[j-1]){dp[i][j]=dp[i-1][j-1];bt[i][j]='M'}
+  else{
+   const sub=dp[i-1][j-1]+1,del=dp[i-1][j]+1,ins=dp[i][j-1]+1;
+   const mn=Math.min(sub,del,ins);
+   dp[i][j]=mn; bt[i][j]=mn===sub?'S':mn===del?'D':'I';
+  }
+ }
+ let i=m,j=n; const rev=[];
+ while(i>0||j>0){
+  const op=bt[i][j];
+  if(op==='M'){rev.push({type:'correct',ti:i-1,hi:j-1});i--;j--}
+  else if(op==='S'){rev.push({type:'wrong',ti:i-1,hi:j-1});i--;j--}
+  else if(op==='D'){rev.push({type:'missing',ti:i-1,hi:-1});i--}
+  else if(op==='I'){j--}
+  else break;
+ }
+ return rev.reverse();
+}
+function computeWordAlignment(target,heard){
+ const targetOrig=target.split(/\s+/).filter(Boolean);
+ const targetNorm=normalizeArabic(target).split(' ').filter(Boolean);
+ const heardOrig=heard.split(/\s+/).filter(Boolean);
+ const heardNorm=normalizeArabic(heard).split(' ').filter(Boolean);
+ const raw=alignWords(targetNorm,heardNorm);
+ const align=raw.map(a=>({type:a.type,target:targetOrig[a.ti]??targetNorm[a.ti],heard:a.hi>=0?(heardOrig[a.hi]??heardNorm[a.hi]):null}));
+ pronState.alignment=align;
+ pronState.wrongWords=[...new Set(align.filter(a=>a.type!=='correct').map(a=>a.target))];
+ pronState.wordScores={};
+}
+function speakWord(idx){
+ const word=(pronState.wrongWords||[])[idx]; if(!word||!('speechSynthesis' in window))return;
+ speechSynthesis.cancel();
+ const u=new SpeechSynthesisUtterance(word);
+ u.lang='ar-SA'; u.rate=0.7;
+ const v=pickVoice('ar'); if(v)u.voice=v;
+ speechSynthesis.speak(u);
+}
+function detachWordRecognizer(){
+ if(!wordRecognizer)return;
+ wordRecognizer.onresult=null; wordRecognizer.onerror=null; wordRecognizer.onend=null;
+ try{wordRecognizer.abort()}catch(e){}
+ wordRecognizer=null;
+}
+function startWordMic(idx){
+ if(!SR)return;
+ if(wordMicState.listening){finishWordMic();return}
+ detachWordRecognizer();
+ const word=(pronState.wrongWords||[])[idx]; if(!word)return;
+ wordMicState={listening:true,activeIdx:idx,manualStop:false,transcript:'',lastInterim:''};
+ const st=document.getElementById('wordMicStatus'); if(st)st.textContent=`🎤 Dinliyorum… "${word}" de.`;
+ renderPron();
+ const begin=()=>{
+  wordRecognizer=new SR();
+  wordRecognizer.lang='ar-SA'; wordRecognizer.continuous=true; wordRecognizer.interimResults=true; wordRecognizer.maxAlternatives=1;
+  wordRecognizer.onresult=(e)=>{
+   let finalTxt='',interimTxt='';
+   for(let k=e.resultIndex;k<e.results.length;k++){const r=e.results[k]; if(r.isFinal)finalTxt+=r[0].transcript+' ';else interimTxt+=r[0].transcript}
+   if(finalTxt)wordMicState.transcript=(wordMicState.transcript||'')+finalTxt;
+   if(interimTxt)wordMicState.lastInterim=interimTxt;
+  };
+  wordRecognizer.onerror=(e)=>{if(e.error!=='no-speech'&&e.error!=='aborted')wordMicState.manualStop=true};
+  wordRecognizer.onend=()=>{
+   if(!wordMicState.listening)return;
+   if(wordMicState.manualStop){finishWordMic();return}
+   if(wordMicState.lastInterim){wordMicState.transcript=(wordMicState.transcript||'')+wordMicState.lastInterim+' ';wordMicState.lastInterim=''}
+   try{begin()}catch(e){finishWordMic()}
+  };
+  try{wordRecognizer.start()}catch(e){wordMicState.manualStop=true; finishWordMic()}
+ };
+ begin();
+ wordMicState.timeout=setTimeout(()=>{if(wordMicState.listening)finishWordMic()},8000);
+}
+function finishWordMic(){
+ wordMicState.manualStop=true;
+ clearTimeout(wordMicState.timeout);
+ detachWordRecognizer();
+ wordMicState.listening=false;
+ const idx=wordMicState.activeIdx,word=(pronState.wrongWords||[])[idx];
+ const heard=((wordMicState.transcript||'').trim())||((wordMicState.lastInterim||'').trim());
+ const st=document.getElementById('wordMicStatus');
+ if(word){
+  const pct=heard?pronunciationScore(word,heard):0;
+  pronState.wordScores=pronState.wordScores||{};
+  pronState.wordScores[word]=Math.max(pronState.wordScores[word]||0,pct);
+  if(st)st.textContent=heard?`Duyduğum: “${heard}”`:'Ses algılanamadı, tekrar dene.';
  }
  renderPron();
 }
@@ -567,6 +700,7 @@ function startListening(id,i){
  detachRecognizer();
  pronState.listening=true; pronState.manualStop=false; pronState.transcript=''; pronState.lastPct=null;
  pronState.restarts=0; pronState.debugLog=[]; pronState.langIdx=0; pronState.gotAnyResult=false; pronState.lastInterim='';
+ pronState.alignment=null; pronState.wrongWords=null; pronState.wordScores={}; wordMicState={listening:false,activeIdx:null};
  setPronStatus('🎤 Dinliyorum… oku, bitince "Bitti, kontrol et"e bas.');
  logDebug('Sen oku tıklandı, mikrofon başlatılıyor…');
  renderPron();
