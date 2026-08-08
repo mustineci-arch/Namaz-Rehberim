@@ -679,7 +679,12 @@ async function playlistAdvance(){
  const id=PLAYLIST_ORDER[playlistState.surahIdx];
  if(!id){playlistState.playing=false;setPlaylistStatus('🎉 Bütün sûreler bitti.');renderPlaylist();return}
  const s=D.surahs[id];
- renderPlaylist();
+ // Dikkat: burada renderPlaylist() (tam sayfa yeniden çizim) ÇAĞIRMIYORUZ —
+ // her adımda #app.innerHTML'i değiştirmek <audio> elemanını yeniden
+ // oluşturur, bu da bazı tarayıcılarda (Safari) dokunuşla kazanılan oynatma
+ // iznini kaybettirip gerçek sesin sessizce sentetik sese düşmesine yol
+ // açıyordu. Bunun yerine mevcut elemanları hafifçe güncelliyoruz.
+ updatePlaylistProgress();
  if(playlistState.step==='basmala'){
   setPlaylistStatus(`${s.icon||'📖'} ${s.name} · Besmele — gerçek ses çalınıyor…`);
   const ok=await playBasmalaClip(id);
@@ -718,14 +723,24 @@ function renderPlaylist(){
   <button onclick="restartPlaylist()">↺ Baştan</button>
  </div>
  <audio id="clipAudio" style="display:none"></audio>
- ${s?`<h2 class="surah-title">${s.icon||'📖'} ${s.name} Sûresi</h2>`:''}
+ <h2 class="surah-title" id="playlistSurahTitle">${s?`${s.icon||'📖'} ${s.name} Sûresi`:''}</h2>
  <p class="muted" id="playlistStatus" style="min-height:20px">${playlistState.playing?'':'Başlamak için ▶ Başlat\'a bas.'}</p>
  </section>
  <section class="card"><h2>Sıra</h2>${PLAYLIST_ORDER.map((pid,idx)=>{
   const p=D.surahs[pid];
   const active=idx===playlistState.surahIdx&&playlistState.playing;
-  return `<div class="section-title" style="${active?'font-weight:800;color:var(--green)':''}"><span>${idx+1}. ${p.icon||'📖'} ${p.name}</span>${active?'<span class="badge">▶ Çalıyor</span>':''}</div>`;
+  return `<div class="section-title sira-row" style="${active?'font-weight:800;color:var(--green)':''}"><span>${idx+1}. ${p.icon||'📖'} ${p.name}</span><span class="badge sira-badge">${active?'▶ Çalıyor':''}</span></div>`;
  }).join('')}</section>`;
+}
+function updatePlaylistProgress(){
+ const s=D.surahs[PLAYLIST_ORDER[playlistState.surahIdx]];
+ const titleEl=document.getElementById('playlistSurahTitle');
+ if(titleEl&&s)titleEl.textContent=`${s.icon||'📖'} ${s.name} Sûresi`;
+ document.querySelectorAll('.sira-row').forEach((el,idx)=>{
+  const active=idx===playlistState.surahIdx&&playlistState.playing;
+  el.style.fontWeight=active?'800':''; el.style.color=active?'var(--green)':'';
+  const badge=el.querySelector('.sira-badge'); if(badge)badge.textContent=active?'▶ Çalıyor':'';
+ });
 }
 function playRealAyah(id,i){
  const btn=document.getElementById('pronListenBtn'); const st=document.getElementById('pronListenStatus');
