@@ -436,10 +436,16 @@ function speakOne(id,i){
  speechSynthesis.speak(u);
 }
 function setPronStatus(t){pronState.statusMsg=t;const el=document.getElementById('pronStatus');if(el)el.textContent=t}
+function detachRecognizer(){
+ if(!recognizer)return;
+ recognizer.onresult=null; recognizer.onerror=null; recognizer.onend=null;
+ try{recognizer.abort()}catch(e){}
+ recognizer=null;
+}
 function finishListening(id,i){
  pronState.manualStop=true;
- if(recognizer){try{recognizer.stop()}catch(e){}}
  clearTimeout(pronState.timeout);
+ detachRecognizer();
  pronState.listening=false;
  const s=D.surahs[id],av=arabicVerses(s),target=av[i];
  const heard=(pronState.transcript||'').trim();
@@ -457,7 +463,8 @@ function finishListening(id,i){
 function startListening(id,i){
  if(!SR)return;
  if(pronState.listening){finishListening(id,i);return}
- pronState.listening=true; pronState.manualStop=false; pronState.transcript=''; pronState.lastPct=null;
+ detachRecognizer();
+ pronState.listening=true; pronState.manualStop=false; pronState.transcript=''; pronState.lastPct=null; pronState.restarts=0;
  setPronStatus('🎤 Dinliyorum… oku, bitince "Bitti, kontrol et"e bas.');
  renderPron();
  const beginRecognition=()=>{
@@ -474,16 +481,19 @@ function startListening(id,i){
   };
   recognizer.onerror=(e)=>{
    if(e.error==='no-speech'||e.error==='aborted')return;
-   if(e.error==='not-allowed'){pronState.manualStop=true;setPronStatus('Mikrofon izni verilmedi.');}
+   pronState.manualStop=true;
+   setPronStatus(e.error==='not-allowed'?'Mikrofon izni verilmedi.':'Mikrofon hatası: '+e.error+'. Tekrar dene.');
   };
   recognizer.onend=()=>{
    if(!pronState.listening)return;
    if(pronState.manualStop){finishListening(id,i);return}
    // Tarayıcı kısa bir sessizlikte kendiliğinden durdurmuş olabilir — kullanıcı
    // "Bitti, kontrol et"e basmadıysa dinlemeye kesintisizmiş gibi devam et.
+   pronState.restarts=(pronState.restarts||0)+1;
+   if(pronState.restarts>15){setPronStatus('Mikrofon sürekli kesiliyor. Tekrar dene.');finishListening(id,i);return}
    try{beginRecognition()}catch(e){finishListening(id,i)}
   };
-  try{recognizer.start()}catch(e){pronState.listening=false; setPronStatus('Mikrofon başlatılamadı.'); renderPron()}
+  try{recognizer.start()}catch(e){setPronStatus('Mikrofon başlatılamadı, tekrar dene.'); pronState.manualStop=true; finishListening(id,i)}
  };
  beginRecognition();
  pronState.timeout=setTimeout(()=>{if(pronState.listening)finishListening(id,i)},25000);
