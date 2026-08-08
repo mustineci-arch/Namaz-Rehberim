@@ -531,7 +531,11 @@ async function analyzeSurahAudio(id){
    }catch(e){lastErr=e}
   }
   if(!buffer)throw lastErr||new Error('ses indirilemedi');
-  const segments=segmentBySilence(buffer,s.verses.length);
+  // Kayıt her sûrede besmeleyle başlıyor (Bismillâhirrahmânirrahîm), o da bir
+  // "parça" olarak sayılıyor. Bu yüzden ayet sayısı+1 parçaya bölüp ilkini
+  // (besmele) atıyoruz — yoksa 1. ayet kesiti yerine besmele gelir.
+  const allSegments=segmentBySilence(buffer,s.verses.length+1);
+  const segments=allSegments.slice(1);
   return {status:'ready',segments,url};
  })();
  audioSegCache[id]={status:'loading',promise};
