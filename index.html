@@ -339,6 +339,16 @@ function toggleSpeak(id){
  if(ttsState.playing){stopSpeak();return}
  ttsState={playing:true,idx:0,surahId:id};
  speechSynthesis.cancel();
+ // iOS Safari, speak() dokunuştan hemen sonra senkron çağrılmazsa (bizim
+ // durumumuzda ses kesiti çalıp bittikten sonra, yani gecikmeli/asenkron
+ // geldiği için) sessizce hiç seslendirmiyor. Dokunuş anında, tamamen sessiz
+ // bir "unlock" konuşması söyleterek motoru bu oturum için önceden açıyoruz;
+ // bu, sonraki asenkron speak() çağrılarının da çalışmasını sağlıyor.
+ const unlock=new SpeechSynthesisUtterance(' ');
+ unlock.volume=0; unlock.lang='tr-TR';
+ currentUtterance=unlock;
+ speechSynthesis.speak(unlock);
+ logSpeak('Sesli okuma başlatıldı, kilit açma (unlock) konuşması gönderildi.');
  const btn=document.getElementById('speakBtn');if(btn)btn.textContent='⏹ Durdur';
  speakVerse(id,0);
 }
@@ -360,6 +370,7 @@ async function speakVerse(id,i){
    const vAr=pickVoice('ar'); if(vAr)uAr.voice=vAr;
    uAr.onend=res; uAr.onerror=res;
    currentUtterance=uAr;
+   speechSynthesis.resume();
    speechSynthesis.speak(uAr);
   });
   if(!ttsState.playing||ttsState.idx!==i)return;
@@ -381,6 +392,7 @@ async function speakVerse(id,i){
  uTr.onend=()=>advance('onend');
  uTr.onerror=(e)=>{logSpeak(`Ayet ${i+1}: onerror ${e.error||'?'}`);advance('onerror')};
  currentUtterance=uTr;
+ speechSynthesis.resume();
  speechSynthesis.speak(uTr);
  // Bazı tarayıcılarda hiç olay tetiklenmeyip sonsuza dek bekleyebiliyor;
  // metin uzunluğuna göre makul bir süre sonra yine de ilerlet.
