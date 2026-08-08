@@ -637,7 +637,7 @@ function playBasmalaClip(id){
    Gerçek ses alınamazsa sentetik Arapçaya geri düşer. */
 const BASMALA={ar:'بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ',r:'Bismillâhirrahmânirrahîm.',m:'Rahmân ve Rahîm olan Allah\'ın adıyla.'};
 const PLAYLIST_ORDER=Object.entries(D.surahs).sort((a,b)=>a[1].number-b[1].number).map(([id])=>id);
-let playlistState={playing:false,surahIdx:0,step:'basmala',ayahIdx:0};
+let playlistState={playing:false,surahIdx:0,step:'basmala',ayahIdx:0,repeat:'off'};
 function speakTextAsync(lang,text,gender,rate){
  return new Promise(resolve=>{
   speechSynthesis.cancel();
@@ -671,11 +671,26 @@ function pausePlaylist(){
  renderPlaylist();
 }
 function restartPlaylist(){
- playlistState={playing:false,surahIdx:0,step:'basmala',ayahIdx:0};
+ playlistState={playing:false,surahIdx:0,step:'basmala',ayahIdx:0,repeat:playlistState.repeat};
+ startPlaylist();
+}
+function cycleRepeat(){
+ playlistState.repeat=playlistState.repeat==='off'?'surah':playlistState.repeat==='surah'?'all':'off';
+ renderPlaylist();
+}
+function jumpToSurah(idx){
+ playlistState.playing=false;
+ if('speechSynthesis' in window)speechSynthesis.cancel();
+ const clip=document.getElementById('clipAudio'); if(clip)clip.pause();
+ playlistState.surahIdx=idx; playlistState.step='basmala'; playlistState.ayahIdx=0;
  startPlaylist();
 }
 async function playlistAdvance(){
  if(!playlistState.playing)return;
+ if(playlistState.surahIdx>=PLAYLIST_ORDER.length){
+  if(playlistState.repeat==='all'){playlistState.surahIdx=0;playlistState.step='basmala';playlistState.ayahIdx=0;playlistAdvance();return}
+  playlistState.playing=false;setPlaylistStatus('🎉 Bütün sûreler bitti.');renderPlaylist();return;
+ }
  const id=PLAYLIST_ORDER[playlistState.surahIdx];
  if(!id){playlistState.playing=false;setPlaylistStatus('🎉 Bütün sûreler bitti.');renderPlaylist();return}
  const s=D.surahs[id];
@@ -699,7 +714,8 @@ async function playlistAdvance(){
  }
  const i=playlistState.ayahIdx;
  if(i>=s.verses.length){
-  playlistState.surahIdx++; playlistState.step='basmala'; playlistState.ayahIdx=0;
+  if(playlistState.repeat!=='surah')playlistState.surahIdx++;
+  playlistState.step='basmala'; playlistState.ayahIdx=0;
   playlistAdvance();
   return;
  }
@@ -721,15 +737,16 @@ function renderPlaylist(){
  <div class="audio-controls" style="margin-bottom:10px">
   ${playlistState.playing?`<button onclick="pausePlaylist()">⏸ Duraklat</button>`:`<button onclick="startPlaylist()">▶ ${playlistState.started?'Devam Et':'Başlat'}</button>`}
   <button onclick="restartPlaylist()">↺ Baştan</button>
+  <button onclick="cycleRepeat()">${playlistState.repeat==='surah'?'🔂 Bu sûreyi tekrarla':playlistState.repeat==='all'?'🔁 Listeyi tekrarla':'🔁 Tekrar: kapalı'}</button>
  </div>
  <audio id="clipAudio" style="display:none"></audio>
  <h2 class="surah-title" id="playlistSurahTitle">${s?`${s.icon||'📖'} ${s.name} Sûresi`:''}</h2>
- <p class="muted" id="playlistStatus" style="min-height:20px">${playlistState.playing?'':'Başlamak için ▶ Başlat\'a bas.'}</p>
+ <p class="muted" id="playlistStatus" style="min-height:20px">${playlistState.playing?'':'Başlamak için ▶ Başlat\'a bas, ya da aşağıdan bir sûreye dokunup oradan başla.'}</p>
  </section>
- <section class="card"><h2>Sıra</h2>${PLAYLIST_ORDER.map((pid,idx)=>{
+ <section class="card"><h2>Sıra</h2><p class="muted" style="margin:0 0 10px">Bir sûreye dokunursan, oradan hemen dinlemeye başlar.</p>${PLAYLIST_ORDER.map((pid,idx)=>{
   const p=D.surahs[pid];
   const active=idx===playlistState.surahIdx&&playlistState.playing;
-  return `<div class="section-title sira-row" style="${active?'font-weight:800;color:var(--green)':''}"><span>${idx+1}. ${p.icon||'📖'} ${p.name}</span><span class="badge sira-badge">${active?'▶ Çalıyor':''}</span></div>`;
+  return `<button class="section-title sira-row" style="width:100%;border:0;background:transparent;text-align:left;cursor:pointer;${active?'font-weight:800;color:var(--green)':''}" onclick="jumpToSurah(${idx})"><span>${idx+1}. ${p.icon||'📖'} ${p.name}</span><span class="badge sira-badge">${active?'▶ Çalıyor':''}</span></button>`;
  }).join('')}</section>`;
 }
 function updatePlaylistProgress(){
