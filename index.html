@@ -174,43 +174,74 @@
    {r:'İhdinas sırâtal müstakîm.',m:'Bizi doğru yola eriştir.',w:['İhdinas','sırâtal','müstakîm']},
    {r:'Sırâtallezîne en‘amte aleyhim ğayril mağdûbi aleyhim ve leddâllîn.',m:'Nimet erdirdiğin kimselerin yoluna; gazaba uğrayanların ve sapmışların yoluna değil.',w:['Sırâtallezîne','en‘amte','aleyhim','ğayril','mağdûbi','aleyhim','ve leddâllîn']}
   ]},
+ /* Her dua artık cümle cümle (Arapça gerçek ses -> Türkçe anlamı, sonra
+    sıradaki cümle) çalınıyor; bu yüzden tek parça 'arabic/r/m' yerine
+    cümlelere bölünmüş 'verses:[{ar,m}]' kullanılıyor. Türkçe okunuş
+    (transliterasyon) bilerek yok — kullanıcı yalnızca Arapça gerçek sesi ve
+    Türkçe anlamını istiyor.*/
  duas:{
   subhaneke:{name:'Sübhâneke Duası',basmala:false,localAudio:'audio/subhaneke.mp3',
-   arabic:'سُبْحَانَكَ اللَّهُمَّ وَبِحَمْدِكَ وَتَبَارَكَ اسْمُكَ وَتَعَالَى جَدُّكَ وَلَا إِلَهَ غَيْرُكَ',
-   r:'Sübhânekellâhümme ve bihamdik, ve tebârekesmük, ve teâlâ ceddük, ve lâ ilâhe ğayruk.',
-   m:'Allah\'ım! Sen eksik sıfatlardan pak ve uzaksın. Seni daima böyle tenzih eder ve överim. Senin adın mübarektir. Varlığın her şeyden üstündür. Senden başka ilah yoktur.'},
+   verses:[
+    {ar:'سُبْحَانَكَ اللَّهُمَّ وَبِحَمْدِكَ',m:'Allah\'ım! Sen eksik sıfatlardan pak ve uzaksın; seni daima böyle tenzih eder ve överim.'},
+    {ar:'وَتَبَارَكَ اسْمُكَ وَتَعَالَى جَدُّكَ',m:'Senin adın mübarektir, varlığın her şeyden üstündür.'},
+    {ar:'وَلَا إِلَهَ غَيْرُكَ',m:'Senden başka ilah yoktur.'}
+   ]},
   ettehiyyatu:{name:'Ettehiyyâtü Duası',basmala:false,localAudio:'audio/ettehiyyatu.mp3',
-   arabic:'التَّحِيَّاتُ لِلَّهِ وَالصَّلَوَاتُ وَالطَّيِّبَاتُ. السَّلَامُ عَلَيْكَ أَيُّهَا النَّبِيُّ وَرَحْمَةُ اللَّهِ وَبَرَكَاتُهُ. السَّلَامُ عَلَيْنَا وَعَلَى عِبَادِ اللَّهِ الصَّالِحِينَ. أَشْهَدُ أَنْ لَا إِلَهَ إِلَّا اللَّهُ وَأَشْهَدُ أَنَّ مُحَمَّدًا عَبْدُهُ وَرَسُولُهُ',
-   r:'Ettehiyyâtü lillâhi vessalevâtü vettayyibât. Esselâmü aleyke eyyühen nebiyyü ve rahmetullâhi ve berakâtüh. Esselâmü aleynâ ve alâ ibâdillâhis sâlihîn. Eşhedü en lâ ilâhe illallâh ve eşhedü enne muhammeden abdühû ve rasûlüh.',
-   m:'Dil ile, beden ve mal ile yapılan bütün ibadetler Allah\'a dır. Ey Peygamber! Allah\'ın selamı, rahmet ve bereketleri senin üzerine olsun. Selam bizim üzerimize ve Allah\'ın bütün iyi kulları üzerine olsun. Şahitlik ederim ki, Allah\'tan başka ilah yoktur. Yine şahitlik ederim ki, Muhammed, O\'nun kulu ve Peygamberidir.'},
+   verses:[
+    {ar:'التَّحِيَّاتُ لِلَّهِ وَالصَّلَوَاتُ وَالطَّيِّبَاتُ',m:'Dil ile, beden ve mal ile yapılan bütün ibadetler Allah\'adır.'},
+    {ar:'السَّلَامُ عَلَيْكَ أَيُّهَا النَّبِيُّ وَرَحْمَةُ اللَّهِ وَبَرَكَاتُهُ',m:'Ey Peygamber! Allah\'ın selamı, rahmeti ve bereketleri senin üzerine olsun.'},
+    {ar:'السَّلَامُ عَلَيْنَا وَعَلَى عِبَادِ اللَّهِ الصَّالِحِينَ',m:'Selam bizim üzerimize ve Allah\'ın bütün iyi kulları üzerine olsun.'},
+    {ar:'أَشْهَدُ أَنْ لَا إِلَهَ إِلَّا اللَّهُ وَأَشْهَدُ أَنَّ مُحَمَّدًا عَبْدُهُ وَرَسُولُهُ',m:'Şahitlik ederim ki, Allah\'tan başka ilah yoktur; yine şahitlik ederim ki, Muhammed, O\'nun kulu ve peygamberidir.'}
+   ]},
   allahumme_salli:{name:'Allâhümme Salli',basmala:false,localAudio:'audio/allahumme_salli.mp3',
-   arabic:'اللَّهُمَّ صَلِّ عَلَى مُحَمَّدٍ وَعَلَى آلِ مُحَمَّدٍ كَمَا صَلَّيْتَ عَلَى إِبْرَاهِيمَ وَعَلَى آلِ إِبْرَاهِيمَ إِنَّكَ حَمِيدٌ مَجِيدٌ',
-   r:'Allâhümme salli alâ Muhammedin ve alâ âli Muhammed, kemâ salleyte alâ İbrâhîme ve alâ âli İbrâhîm, inneke hamîdün mecîd.',
-   m:'Allah\'ım! Muhammed\'e ve Muhammed\'in ümmetine rahmet eyle; şerefini yücelt. İbrahim\'e ve İbrahim\'in ümmetine rahmet ettiğin gibi. Şüphesiz övülmeye layık yalnız sensin, şan ve şeref sahibi de sensin.'},
+   verses:[
+    {ar:'اللَّهُمَّ صَلِّ عَلَى مُحَمَّدٍ وَعَلَى آلِ مُحَمَّدٍ',m:'Allah\'ım! Muhammed\'e ve Muhammed\'in ümmetine rahmet eyle; şerefini yücelt.'},
+    {ar:'كَمَا صَلَّيْتَ عَلَى إِبْرَاهِيمَ وَعَلَى آلِ إِبْرَاهِيمَ',m:'İbrahim\'e ve İbrahim\'in ümmetine rahmet ettiğin gibi.'},
+    {ar:'إِنَّكَ حَمِيدٌ مَجِيدٌ',m:'Şüphesiz övülmeye layık yalnız sensin, şan ve şeref sahibi de sensin.'}
+   ]},
   allahumme_barik:{name:'Allâhümme Bârik',basmala:false,localAudio:'audio/allahumme_barik.mp3',
-   arabic:'اللَّهُمَّ بَارِكْ عَلَى مُحَمَّدٍ وَعَلَى آلِ مُحَمَّدٍ كَمَا بَارَكْتَ عَلَى إِبْرَاهِيمَ وَعَلَى آلِ إِبْرَاهِيمَ إِنَّكَ حَمِيدٌ مَجِيدٌ',
-   r:'Allâhümme bârik alâ Muhammedin ve alâ âli Muhammed, kemâ bârakte alâ İbrâhîme ve alâ âli İbrâhîm, inneke hamîdün mecîd.',
-   m:'Allah\'ım! Muhammed\'e ve Muhammed\'in ümmetine hayır ve bereket ver. İbrahim\'e ve İbrahim\'in ümmetine verdiğin gibi. Şüphesiz övülmeye layık yalnız sensin, şan ve şeref sahibi de sensin.'},
+   verses:[
+    {ar:'اللَّهُمَّ بَارِكْ عَلَى مُحَمَّدٍ وَعَلَى آلِ مُحَمَّدٍ',m:'Allah\'ım! Muhammed\'e ve Muhammed\'in ümmetine hayır ve bereket ver.'},
+    {ar:'كَمَا بَارَكْتَ عَلَى إِبْرَاهِيمَ وَعَلَى آلِ إِبْرَاهِيمَ',m:'İbrahim\'e ve İbrahim\'in ümmetine verdiğin gibi.'},
+    {ar:'إِنَّكَ حَمِيدٌ مَجِيدٌ',m:'Şüphesiz övülmeye layık yalnız sensin, şan ve şeref sahibi de sensin.'}
+   ]},
   rabbena_atina:{name:'Rabbenâ Âtina Duası',basmala:false,ayah:{s:2,a:201},
-   arabic:'رَبَّنَا آتِنَا فِي الدُّنْيَا حَسَنَةً وَفِي الْآخِرَةِ حَسَنَةً وَقِنَا عَذَابَ النَّارِ',
-   r:'Rabbenâ âtinâ fid dünyâ haseneten ve fil âhirati haseneten vekınâ azâbennâr.',
-   m:'Allah\'ım! Bize dünyada iyilik ve güzellik, ahirette de iyilik, güzellik ver. Bizi ateşin azabından koru.'},
+   verses:[
+    {ar:'رَبَّنَا آتِنَا فِي الدُّنْيَا حَسَنَةً وَفِي الْآخِرَةِ حَسَنَةً',m:'Allah\'ım! Bize dünyada iyilik ve güzellik, ahirette de iyilik, güzellik ver.'},
+    {ar:'وَقِنَا عَذَابَ النَّارِ',m:'Bizi ateşin azabından koru.'}
+   ]},
   rabbenagfirli:{name:'Rabbenâğfirlî Duası',basmala:false,ayah:{s:14,a:41},
-   arabic:'رَبَّنَا اغْفِرْ لِي وَلِوَالِدَيَّ وَلِلْمُؤْمِنِينَ يَوْمَ يَقُومُ الْحِسَابِ بِرَحْمَتِكَ يَا أَرْحَمَ الرَّاحِمِينَ',
-   r:'Rabbenağfirlî ve li vâlideyye ve lil mü\'minîne yevme yekûmül hisâb, birahmetike yâ erhamerrâhimîn.',
-   m:'Ey bizim Rabbimiz! Beni, annemi, babamı ve bütün mü\'minleri hesap gününde (herkesin sorguya çekileceği günde) bağışla.'},
+   verses:[
+    {ar:'رَبَّنَا اغْفِرْ لِي وَلِوَالِدَيَّ وَلِلْمُؤْمِنِينَ يَوْمَ يَقُومُ الْحِسَابِ',m:'Ey bizim Rabbimiz! Beni, annemi, babamı ve bütün mü\'minleri hesap gününde bağışla,'},
+    {ar:'بِرَحْمَتِكَ يَا أَرْحَمَ الرَّاحِمِينَ',m:'rahmetinle bağışla, ey merhametlilerin en merhametlisi!'}
+   ]},
   kunut1:{name:'Kunut Duası 1',basmala:false,localAudio:'audio/kunut1.mp3',
-   arabic:'اللَّهُمَّ إِنَّا نَسْتَعِينُكَ وَنَسْتَغْفِرُكَ وَنُؤْمِنُ بِكَ وَنَتَوَكَّلُ عَلَيْكَ وَنُثْنِي عَلَيْكَ الْخَيْرَ وَنَشْكُرُكَ وَلَا نَكْفُرُكَ وَنَخْلَعُ وَنَتْرُكُ مَنْ يَفْجُرُكَ',
-   r:'Allâhümme innâ nesteînüke ve nestağfirüke ve nü\'minü bike ve netevekkelü aleyke ve nüsnî aleykel hayra ve neşküruke ve lâ nekfüruke ve nahle\'u ve netrukü men yefcürük.',
-   m:'Allah\'ım! Senden yardım isteriz, günahlarımızı bağışlamanı isteriz, razı olduğun şeylere hidayet etmeni isteriz. Sana inanırız, sana tevbe ederiz. Sana güveniriz. Bize verdiğin bütün nimetleri bilerek seni hayır ile överiz. Sana şükrederiz. Hiçbir nimetini inkar etmez ve onları başkasından bilmeyiz. Nimetlerini inkar eden ve sana karşı geleni bırakırız.'},
+   verses:[
+    {ar:'اَللّٰهُمَّ إِنَّا نَسْتَعِينُكَ',m:'Allah\'ım! Senden yardım isteriz,'},
+    {ar:'وَنَسْتَغْفِرُكَ',m:'günahlarımızı bağışlamanı isteriz,'},
+    {ar:'وَنُؤْمِنُ بِكَ وَنَتَوَكَّلُ عَلَيْكَ',m:'sana inanırız, sana tevekkül ederiz,'},
+    {ar:'وَنُثْنِي عَلَيْكَ الْخَيْرَ',m:'bize verdiğin bütün nimetleri bilerek seni hayır ile överiz,'},
+    {ar:'وَنَشْكُرُكَ وَلَا نَكْفُرُكَ',m:'sana şükreder, nimetini inkâr etmeyiz,'},
+    {ar:'وَنَخْلَعُ وَنَتْرُكُ مَنْ يَفْجُرُكَ',m:'nimetlerini inkâr eden ve sana karşı geleni bırakırız.'}
+   ]},
   kunut2:{name:'Kunut Duası 2',basmala:false,localAudio:'audio/kunut2.mp3',
-   arabic:'اللَّهُمَّ إِيَّاكَ نَعْبُدُ وَلَكَ نُصَلِّي وَنَسْجُدُ وَإِلَيْكَ نَسْعَى وَنَحْفِدُ نَرْجُو رَحْمَتَكَ وَنَخْشَى عَذَابَكَ إِنَّ عَذَابَكَ بِالْكُفَّارِ مُلْحِقٌ',
-   r:'Allâhümme iyyâke na\'büdü ve leke nüsallî ve nescüdü ve ileyke nes\'â ve nahfidü nercû rahmeteke ve nahşâ azâbeke inne azâbeke bil küffâri mülhık.',
-   m:'Allah\'ım! Biz yalnız sana kulluk ederiz. Namazı yalnız senin için kılarız, ancak sana secde ederiz. Yalnız sana koşar ve sana yaklaştıracak şeyleri kazanmaya çalışırız. İbadetlerini sevinçle yaparız. Rahmetinin devamını ve çoğalmasını dileriz. Azabından korkarız, şüphesiz senin azabın kafirlere ve inançsızlara ulaşır.'},
+   verses:[
+    {ar:'اللَّهُمَّ إِيَّاكَ نَعْبُدُ',m:'Allah\'ım! Biz yalnız sana kulluk ederiz.'},
+    {ar:'وَلَكَ نُصَلِّي وَنَسْجُدُ',m:'Namazı yalnız senin için kılarız, ancak sana secde ederiz.'},
+    {ar:'وَإِلَيْكَ نَسْعَى وَنَحْفِدُ نَرْجُو رَحْمَتَكَ',m:'Yalnız sana koşar, çalışır ve rahmetinin devamını dileriz,'},
+    {ar:'وَنَخْشَى عَذَابَكَ إِنَّ عَذَابَكَ بِالْكُفَّارِ مُلْحِقٌ',m:'azabından korkarız; şüphesiz senin azabın kâfirlere ulaşır.'}
+   ]},
   ayetel_kursi:{name:'Ayet-el Kürsî',basmala:true,ayah:{s:2,a:255},
-   arabic:'اللَّهُ لَا إِلَٰهَ إِلَّا هُوَ الْحَيُّ الْقَيُّومُ لَا تَأْخُذُهُ سِنَةٌ وَلَا نَوْمٌ لَهُ مَا فِي السَّمَاوَاتِ وَمَا فِي الْأَرْضِ مَنْ ذَا الَّذِي يَشْفَعُ عِنْدَهُ إِلَّا بِإِذْنِهِ يَعْلَمُ مَا بَيْنَ أَيْدِيهِمْ وَمَا خَلْفَهُمْ وَلَا يُحِيطُونَ بِشَيْءٍ مِنْ عِلْمِهِ إِلَّا بِمَا شَاءَ وَسِعَ كُرْسِيُّهُ السَّمَاوَاتِ وَالْأَرْضَ وَلَا يَئُودُهُ حِفْظُهُمَا وَهُوَ الْعَلِيُّ الْعَظِيمُ',
-   r:'Allâhü lâ ilâhe illâ hüvel hayyul kayyûm. Lâ te\'huzühû sinetün velâ nevm. Lehû mâ fis semâvâti ve mâ fil ard. Men zellezî yeşfeu indehû illâ bi iznih. Ya\'lemü mâ beyne eydîhim ve mâ halfehüm. Velâ yühîtûne bi şey\'in min ilmihî illâ bimâ şâe. Vesia kürsiyyühüs semâvâti vel ard. Velâ yeûdühû hıfzuhümâ ve hüvel aliyyül azîm.',
-   m:'O\'ndan başka ilah olmayan Allah, hay ve kayyumdur (ezel ve ebedidir). O\'nu uyuklama ve uyku tutmaz. Göklerde ve yerlerde olan şeyler O\'nundur. İzni olmaksızın O\'nun yanında şefaat eden yoktur. Halkın önünde ve arkasında olanı (istikbal ve maziyi) bilir. İnsanlar O\'nun ilminden, O\'nun isteğinden başkasını ihata edemezler. Kürsisi semaları ve yeri içine alır. Onların hıfzı O\'nu (Cenab-ı Ecelli Ala\'yı) yormaz. O, pek yüksek ve büyüktür.'}
+   verses:[
+    {ar:'اللَّهُ لَا إِلَٰهَ إِلَّا هُوَ الْحَيُّ الْقَيُّومُ',m:'O\'ndan başka ilah olmayan Allah, hay ve kayyumdur (ezel ve ebedidir).'},
+    {ar:'لَا تَأْخُذُهُ سِنَةٌ وَلَا نَوْمٌ',m:'O\'nu uyuklama ve uyku tutmaz.'},
+    {ar:'لَهُ مَا فِي السَّمَاوَاتِ وَمَا فِي الْأَرْضِ',m:'Göklerde ve yerlerde olan şeyler O\'nundur.'},
+    {ar:'مَنْ ذَا الَّذِي يَشْفَعُ عِنْدَهُ إِلَّا بِإِذْنِهِ',m:'İzni olmaksızın O\'nun yanında şefaat eden yoktur.'},
+    {ar:'يَعْلَمُ مَا بَيْنَ أَيْدِيهِمْ وَمَا خَلْفَهُمْ',m:'Halkın önünde ve arkasında olanı (istikbal ve maziyi) bilir.'},
+    {ar:'وَلَا يُحِيطُونَ بِشَيْءٍ مِنْ عِلْمِهِ إِلَّا بِمَا شَاءَ',m:'İnsanlar O\'nun ilminden, O\'nun isteğinden başkasını ihata edemezler.'},
+    {ar:'وَسِعَ كُرْسِيُّهُ السَّمَاوَاتِ وَالْأَرْضَ وَلَا يَئُودُهُ حِفْظُهُمَا',m:'Kürsisi semaları ve yeri içine alır; onların hıfzı O\'nu yormaz.'},
+    {ar:'وَهُوَ الْعَلِيُّ الْعَظِيمُ',m:'O, pek yüksek ve büyüktür.'}
+   ]}
  }
 };
 </script>
@@ -693,50 +724,40 @@ function everyAyahUrls(surahNum,ayahNum){
   `https://everyayah.com/data/Alafasy_64kbps_QuranExplorer.Com/${n}${a}.mp3`
  ];
 }
-/* Kur'an ayeti olmayan dualar (Sübhâneke, Ettehiyyâtü, Salli, Bârik, Kunut
-   1-2) hiçbir Kur'an kıraat kaydında bulunmadığından, bunlar için kullanıcının
-   yüklediği gerçek okuma kayıtları repodaki audio/ klasöründe tutulur ve
-   D.duas[id].localAudio üzerinden doğrudan çalınır. */
-function playLocalAudioFile(url){
- return new Promise((resolve)=>{
-  const audio=document.getElementById('clipAudio');
-  if(!audio){resolve(false);return}
-  let settled=false;
-  const finish=(ok)=>{if(settled)return;settled=true;audio.removeEventListener('ended',onEnd);audio.removeEventListener('pause',onPause);audio.removeEventListener('error',onErr);resolve(ok)};
-  const onEnd=()=>finish(true);
-  const onPause=()=>finish(false);
-  const onErr=()=>finish(false);
-  audio.addEventListener('ended',onEnd);
-  audio.addEventListener('pause',onPause);
-  audio.addEventListener('error',onErr);
-  audio.src=url; audio.currentTime=0;
-  audio.play().catch(()=>finish(false));
- });
+/* Dua ve Ek Sûreler bölümünü, sûrelerdeki "Okunuş + Anlam" akışı gibi
+   cümle cümle (önce o cümlenin gerçek Arapça sesi, sonra Türkçe anlamı)
+   çalabilmek için: tek parça dua kaydını (localAudio) veya tek ayetlik
+   everyayah.com kaydını (ayah), analyzeSurahAudio'daki aynı sessizlik
+   analiziyle (segmentBySilence) cümle sayısına bölüyoruz. */
+const clauseAudioCache={};
+function analyzeClauseAudio(cacheKey,urls,clauseCount){
+ if(clauseAudioCache[cacheKey]?.status==='ready')return Promise.resolve(clauseAudioCache[cacheKey]);
+ if(clauseAudioCache[cacheKey]?.status==='loading')return clauseAudioCache[cacheKey].promise;
+ const promise=(async()=>{
+  let buffer=null,url=null,lastErr=null;
+  for(const u of urls){
+   try{
+    const res=await fetch(u);
+    if(!res.ok)throw new Error('http '+res.status);
+    const arr=await res.arrayBuffer();
+    const ctx=new (window.AudioContext||window.webkitAudioContext)();
+    buffer=await ctx.decodeAudioData(arr);
+    url=u; break;
+   }catch(e){lastErr=e}
+  }
+  if(!buffer)throw lastErr||new Error('ses indirilemedi');
+  const segments=segmentBySilence(buffer,clauseCount);
+  return {status:'ready',segments,url};
+ })();
+ clauseAudioCache[cacheKey]={status:'loading',promise};
+ return promise.then(r=>{clauseAudioCache[cacheKey]=r;return r},e=>{clauseAudioCache[cacheKey]={status:'error',error:e};throw e});
 }
-function playSingleAyahClip(surahNum,ayahNum){
- return new Promise((resolve)=>{
-  const audio=document.getElementById('clipAudio');
-  if(!audio){resolve(false);return}
-  const urls=everyAyahUrls(surahNum,ayahNum);
-  (async()=>{
-   for(const url of urls){
-    const ok=await new Promise(res=>{
-     let settled=false;
-     const finish=(v)=>{if(settled)return;settled=true;audio.removeEventListener('ended',onEnd);audio.removeEventListener('pause',onPause);audio.removeEventListener('error',onErr);res(v)};
-     const onEnd=()=>finish(true);
-     const onPause=()=>finish(false);
-     const onErr=()=>finish(false);
-     audio.addEventListener('ended',onEnd);
-     audio.addEventListener('pause',onPause);
-     audio.addEventListener('error',onErr);
-     audio.src=url; audio.currentTime=0;
-     audio.play().catch(()=>finish(false));
-    });
-    if(ok){resolve(true);return}
-   }
-   resolve(false);
-  })();
- });
+function playClauseSegment(cacheKey,urls,clauseCount,idx){
+ return analyzeClauseAudio(cacheKey,urls,clauseCount).then(({segments,url})=>{
+  const seg=segments[idx];
+  if(!seg)return false;
+  return playClipRange(url,seg.start,seg.end);
+ }).catch(()=>false);
 }
 /* ---- Dinle Listesi (Çalma Listesi) ----
    Bütün sûreleri, her birinin başında besmeleyle birlikte, sırayla baştan
@@ -845,7 +866,7 @@ function updatePlaylistText(ar,r,m,label){
  const mEl=document.getElementById('playlistMeaning');
  const numEl=document.getElementById('playlistVerseNum');
  if(arEl)arEl.textContent=ar;
- if(rEl)rEl.textContent=r;
+ if(rEl){rEl.textContent=r; rEl.style.display=r?'':'none'}
  if(mEl)mEl.textContent=m;
  if(numEl)numEl.textContent=label;
 }
@@ -962,11 +983,10 @@ async function extraAdvance(){
  if(id==='fatiha'){
   const s=D.fatiha;
   if(extraState.step==='basmala'){
-   updatePlaylistText(BASMALA.ar,BASMALA.r,BASMALA.m,'Besmele');
+   updatePlaylistText(BASMALA.ar,'',BASMALA.m,'Besmele');
    setExtraStatus(`${s.icon||'📖'} ${s.name} · Besmele — gerçek ses çalınıyor…`);
-   const ok=await playBasmalaClip('fatiha');
+   await playBasmalaClip('fatiha');
    if(!extraState.playing)return;
-   if(!ok){await speakTextAsync('ar-SA',BASMALA.ar,null,0.82); if(!extraState.playing)return}
    setExtraStatus(`${s.icon||'📖'} ${s.name} · Besmele — Türkçe anlamı okunuyor…`);
    await speakTextAsync('tr-TR',BASMALA.m,'male',0.95);
    if(!extraState.playing)return;
@@ -979,12 +999,11 @@ async function extraAdvance(){
    extraState.step='basmala'; extraState.ayahIdx=0;
    extraAdvance(); return;
   }
-  updatePlaylistText(arabicVerses(s)[i],s.verses[i].r,s.verses[i].m,`${i+1}/${s.verses.length}. ayet`);
-  setExtraStatus(`${s.name} · ${i+1}/${s.verses.length}. ayet — gerçek ses çalınıyor…`);
-  const ok=await playAyahClip('fatiha',i);
+  updatePlaylistText(arabicVerses(s)[i],'',s.verses[i].m,`${i+1}/${s.verses.length}. cümle`);
+  setExtraStatus(`${s.name} · ${i+1}/${s.verses.length}. cümle — gerçek ses çalınıyor…`);
+  await playAyahClip('fatiha',i);
   if(!extraState.playing)return;
-  if(!ok){await speakTextAsync('ar-SA',arabicVerses(s)[i],null,0.82); if(!extraState.playing)return}
-  setExtraStatus(`${s.name} · ${i+1}/${s.verses.length}. ayet — Türkçe anlamı okunuyor…`);
+  setExtraStatus(`${s.name} · ${i+1}/${s.verses.length}. cümle — Türkçe anlamı okunuyor…`);
   await speakTextAsync('tr-TR',s.verses[i].m,'male',0.95);
   if(!extraState.playing)return;
   extraState.ayahIdx++;
@@ -992,37 +1011,30 @@ async function extraAdvance(){
  }
  const d=D.duas[id];
  if(extraState.step==='basmala'&&d.basmala){
-  updatePlaylistText(BASMALA.ar,BASMALA.r,BASMALA.m,'Besmele');
-  setExtraStatus(`🤲 ${d.name} · Besmele seslendiriliyor…`);
-  await speakTextAsync('ar-SA',BASMALA.ar,null,0.82);
-  if(!extraState.playing)return;
+  updatePlaylistText(BASMALA.ar,'',BASMALA.m,'Besmele');
   setExtraStatus(`🤲 ${d.name} · Besmele — Türkçe anlamı okunuyor…`);
   await speakTextAsync('tr-TR',BASMALA.m,'male',0.95);
   if(!extraState.playing)return;
-  extraState.step='dua';
+  extraState.step='dua'; extraState.ayahIdx=0;
   extraAdvance(); return;
  }
- updatePlaylistText(d.arabic,d.r,d.m,'Tam metin');
- if(d.localAudio){
-  setExtraStatus(`🤲 ${d.name} · gerçek ses çalınıyor…`);
-  const ok=await playLocalAudioFile(d.localAudio);
-  if(!extraState.playing)return;
-  if(!ok){setExtraStatus(`🤲 ${d.name} · Arapçası seslendiriliyor…`); await speakTextAsync('ar-SA',d.arabic,null,0.8); if(!extraState.playing)return}
- } else if(d.ayah){
-  setExtraStatus(`🤲 ${d.name} · gerçek ses çalınıyor…`);
-  const ok=await playSingleAyahClip(d.ayah.s,d.ayah.a);
-  if(!extraState.playing)return;
-  if(!ok){setExtraStatus(`🤲 ${d.name} · Arapçası seslendiriliyor…`); await speakTextAsync('ar-SA',d.arabic,null,0.8); if(!extraState.playing)return}
- } else {
-  setExtraStatus(`🤲 ${d.name} · Arapçası seslendiriliyor…`);
-  await speakTextAsync('ar-SA',d.arabic,null,0.8);
-  if(!extraState.playing)return;
+ const i=extraState.ayahIdx;
+ if(i>=d.verses.length){
+  if(extraState.repeat!=='item')extraState.idx++;
+  extraState.step='basmala'; extraState.ayahIdx=0;
+  extraAdvance(); return;
  }
- setExtraStatus(`🤲 ${d.name} · Türkçe anlamı okunuyor…`);
- await speakTextAsync('tr-TR',d.m,'male',0.95);
+ const v=d.verses[i];
+ updatePlaylistText(v.ar,'',v.m,`${i+1}/${d.verses.length}. cümle`);
+ setExtraStatus(`🤲 ${d.name} · ${i+1}/${d.verses.length}. cümle — gerçek ses çalınıyor…`);
+ const cacheKey='dua_'+id;
+ const urls=d.localAudio?[d.localAudio]:everyAyahUrls(d.ayah.s,d.ayah.a);
+ await playClauseSegment(cacheKey,urls,d.verses.length,i);
  if(!extraState.playing)return;
- if(extraState.repeat!=='item')extraState.idx++;
- extraState.step='basmala'; extraState.ayahIdx=0;
+ setExtraStatus(`🤲 ${d.name} · ${i+1}/${d.verses.length}. cümle — Türkçe anlamı okunuyor…`);
+ await speakTextAsync('tr-TR',v.m,'male',0.95);
+ if(!extraState.playing)return;
+ extraState.ayahIdx++;
  extraAdvance();
 }
 function playRealAyah(id,i){
