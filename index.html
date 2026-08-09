@@ -701,6 +701,7 @@ async function playlistAdvance(){
  // açıyordu. Bunun yerine mevcut elemanları hafifçe güncelliyoruz.
  updatePlaylistProgress();
  if(playlistState.step==='basmala'){
+  updatePlaylistText(BASMALA.ar,BASMALA.r,BASMALA.m,0,1);
   setPlaylistStatus(`${s.icon||'📖'} ${s.name} · Besmele — gerçek ses çalınıyor…`);
   const ok=await playBasmalaClip(id);
   if(!playlistState.playing)return;
@@ -719,6 +720,7 @@ async function playlistAdvance(){
   playlistAdvance();
   return;
  }
+ updatePlaylistText(arabicVerses(s)[i],s.verses[i].r,s.verses[i].m,i+1,s.verses.length);
  setPlaylistStatus(`${s.icon||'📖'} ${s.name} · ${i+1}/${s.verses.length}. ayet — gerçek ses çalınıyor…`);
  const ok=await playAyahClip(id,i);
  if(!playlistState.playing)return;
@@ -728,6 +730,16 @@ async function playlistAdvance(){
  if(!playlistState.playing)return;
  playlistState.ayahIdx++;
  playlistAdvance();
+}
+function updatePlaylistText(ar,r,m,num,total){
+ const arEl=document.getElementById('playlistArabic');
+ const rEl=document.getElementById('playlistReading');
+ const mEl=document.getElementById('playlistMeaning');
+ const numEl=document.getElementById('playlistVerseNum');
+ if(arEl)arEl.textContent=ar;
+ if(rEl)rEl.textContent=r;
+ if(mEl)mEl.textContent=m;
+ if(numEl)numEl.textContent=num===0?'Besmele':`${num}/${total}. ayet`;
 }
 function renderPlaylist(){
  const id=PLAYLIST_ORDER[playlistState.surahIdx];
@@ -742,6 +754,12 @@ function renderPlaylist(){
  <audio id="clipAudio" style="display:none"></audio>
  <h2 class="surah-title" id="playlistSurahTitle">${s?`${s.icon||'📖'} ${s.name} Sûresi`:''}</h2>
  <p class="muted" id="playlistStatus" style="min-height:20px">${playlistState.playing?'':'Başlamak için ▶ Başlat\'a bas, ya da aşağıdan bir sûreye dokunup oradan başla.'}</p>
+ </section>
+ <section class="card" id="playlistFollowCard" style="${playlistState.playing?'':'display:none'}">
+ <span class="badge" id="playlistVerseNum" style="margin-bottom:8px;display:inline-block"></span>
+ <p class="arabic" id="playlistArabic"></p>
+ <p class="v-read" id="playlistReading"></p>
+ <p class="v-mean" id="playlistMeaning"></p>
  </section>
  <section class="card"><h2>Sıra</h2><p class="muted" style="margin:0 0 10px">Bir sûreye dokunursan, oradan hemen dinlemeye başlar.</p>${PLAYLIST_ORDER.map((pid,idx)=>{
   const p=D.surahs[pid];
