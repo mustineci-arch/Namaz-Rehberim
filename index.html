@@ -175,7 +175,7 @@
    {r:'Sırâtallezîne en‘amte aleyhim ğayril mağdûbi aleyhim ve leddâllîn.',m:'Nimet erdirdiğin kimselerin yoluna; gazaba uğrayanların ve sapmışların yoluna değil.',w:['Sırâtallezîne','en‘amte','aleyhim','ğayril','mağdûbi','aleyhim','ve leddâllîn']}
   ]},
  duas:{
-  subhaneke:{name:'Sübhâneke Duası',basmala:false,
+  subhaneke:{name:'Sübhâneke Duası',basmala:false,localAudio:'audio/subhaneke.mp3',
    arabic:'سُبْحَانَكَ اللَّهُمَّ وَبِحَمْدِكَ وَتَبَارَكَ اسْمُكَ وَتَعَالَى جَدُّكَ وَلَا إِلَهَ غَيْرُكَ',
    r:'Sübhânekellâhümme ve bihamdik, ve tebârekesmük, ve teâlâ ceddük, ve lâ ilâhe ğayruk.',
    m:'Allah\'ım! Sen eksik sıfatlardan pak ve uzaksın. Seni daima böyle tenzih eder ve överim. Senin adın mübarektir. Varlığın her şeyden üstündür. Senden başka ilah yoktur.'},
@@ -693,6 +693,26 @@ function everyAyahUrls(surahNum,ayahNum){
   `https://everyayah.com/data/Alafasy_64kbps_QuranExplorer.Com/${n}${a}.mp3`
  ];
 }
+/* Kur'an ayeti olmayan dualar (Sübhâneke, Ettehiyyâtü, Salli, Bârik, Kunut
+   1-2) hiçbir Kur'an kıraat kaydında bulunmadığından, bunlar için kullanıcının
+   yüklediği gerçek okuma kayıtları repodaki audio/ klasöründe tutulur ve
+   D.duas[id].localAudio üzerinden doğrudan çalınır. */
+function playLocalAudioFile(url){
+ return new Promise((resolve)=>{
+  const audio=document.getElementById('clipAudio');
+  if(!audio){resolve(false);return}
+  let settled=false;
+  const finish=(ok)=>{if(settled)return;settled=true;audio.removeEventListener('ended',onEnd);audio.removeEventListener('pause',onPause);audio.removeEventListener('error',onErr);resolve(ok)};
+  const onEnd=()=>finish(true);
+  const onPause=()=>finish(false);
+  const onErr=()=>finish(false);
+  audio.addEventListener('ended',onEnd);
+  audio.addEventListener('pause',onPause);
+  audio.addEventListener('error',onErr);
+  audio.src=url; audio.currentTime=0;
+  audio.play().catch(()=>finish(false));
+ });
+}
 function playSingleAyahClip(surahNum,ayahNum){
  return new Promise((resolve)=>{
   const audio=document.getElementById('clipAudio');
@@ -983,7 +1003,12 @@ async function extraAdvance(){
   extraAdvance(); return;
  }
  updatePlaylistText(d.arabic,d.r,d.m,'Tam metin');
- if(d.ayah){
+ if(d.localAudio){
+  setExtraStatus(`🤲 ${d.name} · gerçek ses çalınıyor…`);
+  const ok=await playLocalAudioFile(d.localAudio);
+  if(!extraState.playing)return;
+  if(!ok){setExtraStatus(`🤲 ${d.name} · Arapçası seslendiriliyor…`); await speakTextAsync('ar-SA',d.arabic,null,0.8); if(!extraState.playing)return}
+ } else if(d.ayah){
   setExtraStatus(`🤲 ${d.name} · gerçek ses çalınıyor…`);
   const ok=await playSingleAyahClip(d.ayah.s,d.ayah.a);
   if(!extraState.playing)return;
