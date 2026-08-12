@@ -15,6 +15,10 @@
     return D.levels.find(function (l) { return l.id === 'elifba'; });
   }
 
+  function harekelerLevel() {
+    return D.levels.find(function (l) { return l.id === 'harekeler'; });
+  }
+
   function allLetters() {
     return elifbaLevel().letters;
   }
@@ -23,8 +27,16 @@
     return allLetters().find(function (h) { return h.id === id; });
   }
 
+  function findHece(id) {
+    return harekelerLevel().heceler.find(function (h) { return h.id === id; });
+  }
+
   function isLearned(id) {
     return state.ogrenilenHarfler.indexOf(id) !== -1;
+  }
+
+  function isHeceLearned(id) {
+    return state.ogrenilenHeceler.indexOf(id) !== -1;
   }
 
   function toggleLearned(id) {
@@ -35,10 +47,22 @@
     Store.set(state);
   }
 
+  function toggleHeceLearned(id) {
+    var i = state.ogrenilenHeceler.indexOf(id);
+    if (i === -1) state.ogrenilenHeceler.push(id);
+    else state.ogrenilenHeceler.splice(i, 1);
+    updateProgress();
+    Store.set(state);
+  }
+
   function updateProgress() {
     var total = allLetters().length;
     var learned = state.ogrenilenHarfler.length;
     state.seviyeIlerleme.elifba = total ? Math.round((learned / total) * 100) : 0;
+
+    var heceTotal = harekelerLevel().heceler.length;
+    var heceLearned = state.ogrenilenHeceler.length;
+    state.seviyeIlerleme.harekeler = heceTotal ? Math.round((heceLearned / heceTotal) * 100) : 0;
   }
 
   // Dokunulabilir Arapça metin + 🔊 buton birlikte üretir.
@@ -111,9 +135,13 @@
     home: renderHome,
     harfler: renderHarfler,
     'harf-detay': renderHarfDetay,
+    harekeler: renderHarekeler,
     quiz: renderQuiz,
     ilerleme: renderIlerleme
   };
+
+  // Ana sayfadaki seviye kartlarının hangi route'a gideceği.
+  var LEVEL_ROUTE = { elifba: 'harfler', harekeler: 'harekeler' };
 
   function render() {
     var fn = renderers[route] || renderHome;
@@ -126,16 +154,17 @@
   function renderHome() {
     var learned = state.ogrenilenHarfler.length;
     var total = allLetters().length;
-    var pct = state.seviyeIlerleme.elifba || 0;
 
     var levelCards = D.levels.map(function (lvl) {
       if (lvl.unlocked) {
+        var lvlPct = state.seviyeIlerleme[lvl.id] || 0;
+        var targetRoute = LEVEL_ROUTE[lvl.id] || 'home';
         return (
-          '<div class="card level-card" onclick="go(\'harfler\')">' +
+          '<div class="card level-card" onclick="go(\'' + targetRoute + '\')">' +
             '<h3>' + lvl.title + '</h3>' +
             '<p>' + lvl.aciklama + '</p>' +
-            '<div class="progress-bar"><div class="progress-fill" style="width:' + pct + '%"></div></div>' +
-            '<span class="pct">%' + pct + '</span>' +
+            '<div class="progress-bar"><div class="progress-fill" style="width:' + lvlPct + '%"></div></div>' +
+            '<span class="pct">%' + lvlPct + '</span>' +
           '</div>'
         );
       }
@@ -225,6 +254,63 @@
 
   window.toggleLearned = function (id) {
     toggleLearned(id);
+    render();
+  };
+
+  // ---- Harekeler ----
+
+  function renderHarekeler() {
+    var lvl = harekelerLevel();
+
+    var tanitimCards = lvl.harekeTanitim.map(function (hk) {
+      return (
+        '<div class="card hareke-intro-card">' +
+          '<span class="hareke-sembol">' + hk.sembol + '</span>' +
+          '<h3>' + hk.isimTr + '</h3>' +
+          '<p>' + hk.aciklama + '</p>' +
+          arabicWithTts(hk.ornek.arabic, hk.ornek.okunus) +
+        '</div>'
+      );
+    }).join('');
+
+    var learnedCount = state.ogrenilenHeceler.length;
+    var total = lvl.heceler.length;
+
+    var heceCards = lvl.heceler.map(function (hece) {
+      var learned = isHeceLearned(hece.id);
+      return (
+        '<div class="card hece-card' + (learned ? ' learned' : '') + '">' +
+          '<div class="hece-header">' +
+            '<span class="letter-name">' + hece.isimTr + '</span>' +
+            '<button class="btn ' + (learned ? 'secondary' : 'ghost') + ' hece-toggle" onclick="toggleHeceLearned(\'' + hece.id + '\')">' +
+              (learned ? '✓ Öğrenildi' : 'Öğrendim') +
+            '</button>' +
+          '</div>' +
+          '<div class="hece-row">' +
+            '<div class="hece-item">' + arabicWithTts(hece.ustun.arabic, hece.ustun.okunus) + '</div>' +
+            '<div class="hece-item">' + arabicWithTts(hece.esre.arabic, hece.esre.okunus) + '</div>' +
+            '<div class="hece-item">' + arabicWithTts(hece.otre.arabic, hece.otre.okunus) + '</div>' +
+          '</div>' +
+        '</div>'
+      );
+    }).join('');
+
+    return (
+      '<section class="page-header">' +
+        '<h2>Harekeler</h2>' +
+        '<p>Önce üç harekeyi tanı, sonra her harfle nasıl okunduğunu dinleyerek pratik yap.</p>' +
+      '</section>' +
+      '<section class="hareke-intro-grid">' + tanitimCards + '</section>' +
+      '<section class="page-header">' +
+        '<h3>Hece Pratiği</h3>' +
+        '<p>' + learnedCount + ' / ' + total + ' harf öğrenildi.</p>' +
+      '</section>' +
+      '<section class="hece-grid">' + heceCards + '</section>'
+    );
+  }
+
+  window.toggleHeceLearned = function (id) {
+    toggleHeceLearned(id);
     render();
   };
 
@@ -325,15 +411,25 @@
     var total = allLetters().length;
     var learned = state.ogrenilenHarfler.length;
     var pct = state.seviyeIlerleme.elifba || 0;
+    var heceTotal = harekelerLevel().heceler.length;
+    var heceLearned = state.ogrenilenHeceler.length;
+    var hecePct = state.seviyeIlerleme.harekeler || 0;
     var qs = state.quizStats;
     var quizPct = qs.total ? Math.round((qs.correct / qs.total) * 100) : null;
 
     return (
       '<section class="page-header"><h2>İlerleme</h2></section>' +
       '<section class="card progress-card">' +
+        '<h3>Elifba Harfleri</h3>' +
         '<div class="progress-bar big"><div class="progress-fill" style="width:' + pct + '%"></div></div>' +
         '<p class="pct-big">%' + pct + '</p>' +
         '<p>' + learned + ' / ' + total + ' harf öğrenildi.</p>' +
+      '</section>' +
+      '<section class="card progress-card">' +
+        '<h3>Harekeler</h3>' +
+        '<div class="progress-bar big"><div class="progress-fill" style="width:' + hecePct + '%"></div></div>' +
+        '<p class="pct-big">%' + hecePct + '</p>' +
+        '<p>' + heceLearned + ' / ' + heceTotal + ' harf öğrenildi.</p>' +
       '</section>' +
       '<section class="card progress-card">' +
         '<h3>Quiz Başarısı</h3>' +

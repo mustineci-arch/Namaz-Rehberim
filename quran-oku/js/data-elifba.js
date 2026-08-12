@@ -95,9 +95,46 @@ window.ELIFBA_DATA = {
           ornekKelime:{ arabic:'يَد', okunus:'yed', anlam:'el' } }
       ]
     },
-    { id:'harekeler', title:'Harekeler (Üstün, Esre, Ötre)', aciklama:'Çok yakında', unlocked:false, letters:[] },
+    {
+      id: 'harekeler',
+      title: 'Harekeler (Üstün, Esre, Ötre)',
+      aciklama: 'Harflerin üstüne/altına gelen işaretlerle hece okumayı öğren.',
+      unlocked: true,
+      harekeTanitim: [
+        { id:'ustun', sembol:'◌َ', isimTr:'Üstün', aciklama:'Harfin üstüne konur, kısa "e" sesi verir.', ornek:{ arabic:'بَ', okunus:'be' } },
+        { id:'esre', sembol:'◌ِ', isimTr:'Esre', aciklama:'Harfin altına konur, kısa "i" sesi verir.', ornek:{ arabic:'بِ', okunus:'bi' } },
+        { id:'otre', sembol:'◌ُ', isimTr:'Ötre', aciklama:'Harfin üstüne konur, kısa "u" sesi verir.', ornek:{ arabic:'بُ', okunus:'bu' } }
+      ],
+      heceler: [] // aşağıda otomatik üretilir, bkz. dosya sonu
+    },
     { id:'sukun-sedde-tenvin', title:'Sükun, Şedde, Tenvin', aciklama:'Çok yakında', unlocked:false, letters:[] },
     { id:'med-harfleri', title:'Med Harfleri', aciklama:'Çok yakında', unlocked:false, letters:[] },
     { id:'hece-kelime', title:'Hece ve Kelime Okuma', aciklama:'Çok yakında', unlocked:false, letters:[] }
   ]
 };
+
+// ---- Harekeli hece üretimi ----
+// 28 harfin her biri, 3 harekeyle (üstün/esre/ötre) birleştirilerek hece listesi otomatik oluşturulur.
+// Türkçe okunuş yaklaşık bir transliterasyondur (ince/kalın harf farkları gibi ileri tecvid detayları
+// sonraki aşamaya bırakıldı — bkz. README yol haritası); büyük harf (S, D, T, Z, K) kalın harfleri işaret eder.
+(function () {
+  var FATHA = 'َ', KASRA = 'ِ', DAMMA = 'ُ';
+  var KONSONANT = {
+    elif:'', be:'b', te:'t', se:'s', cim:'c', ha:'h', 'hı':'h', dal:'d', zel:'z', ra:'r', ze:'z',
+    sin:'s', 'şin':'ş', sad:'S', dad:'D', 'tı':'T', 'zı':'Z', ayn:'\'', gayn:'ğ', fe:'f', kaf:'K',
+    kef:'k', lam:'l', mim:'m', nun:'n', vav:'v', he:'h', ye:'y'
+  };
+  var elifbaHarfleri = window.ELIFBA_DATA.levels[0].letters;
+  var harekelerLevel = window.ELIFBA_DATA.levels.find(function (l) { return l.id === 'harekeler'; });
+  harekelerLevel.heceler = elifbaHarfleri.map(function (h) {
+    var k = KONSONANT[h.id] || '';
+    return {
+      id: h.id,
+      isimTr: h.isimTr,
+      arabicHarf: h.arabic,
+      ustun: { arabic: h.arabic + FATHA, okunus: k + 'e' },
+      esre: { arabic: h.arabic + KASRA, okunus: k + 'i' },
+      otre: { arabic: h.arabic + DAMMA, okunus: k + 'u' }
+    };
+  });
+})();

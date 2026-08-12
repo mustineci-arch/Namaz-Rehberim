@@ -75,6 +75,20 @@ header.topbar .brand{font-weight:700;color:var(--green)}
 .quiz-feedback.wrong-text{color:var(--danger)}
 .quiz-review-note{color:var(--gold);font-size:13px;margin-top:4px}
 
+.hareke-intro-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:20px}
+.hareke-intro-card{text-align:center;padding:12px 8px}
+.hareke-sembol{font-family:"Times New Roman",serif;font-size:36px;display:block;margin-bottom:4px}
+.hareke-intro-card p{font-size:12px;min-height:44px}
+
+.hece-grid{display:grid;gap:12px}
+.hece-card.learned{border-color:var(--green)}
+.hece-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.hece-toggle{padding:6px 12px;font-size:13px}
+.hece-row{display:flex;justify-content:space-around;gap:6px}
+.hece-item{text-align:center;flex:1}
+.hece-item .arabic{font-size:28px}
+.hece-item .okunus{font-size:13px}
+
 .bottom-nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:var(--card);border-top:1px solid var(--line);padding:6px 0;z-index:10}
 .bottom-nav button{flex:1;background:none;border:none;color:var(--muted);font-size:12px;padding:8px 4px;cursor:pointer}
 .bottom-nav button.active{color:var(--green);font-weight:700}
