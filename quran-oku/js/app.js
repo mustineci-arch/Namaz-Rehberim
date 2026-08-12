@@ -6,6 +6,7 @@
 
   var app = document.getElementById('app');
   var navButtons = document.querySelectorAll('.bottom-nav button');
+  var quiz = { letter: null, type: null, options: [], answered: false, selected: null };
 
   // ---- Yardımcılar ----
 
@@ -55,11 +56,38 @@
     return String(s).replace(/"/g, '&quot;');
   }
 
+  function shuffle(arr) {
+    for (var i = arr.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var t = arr[i]; arr[i] = arr[j]; arr[j] = t;
+    }
+    return arr;
+  }
+
+  // Quiz sorularını, öğrenilmiş harflerden (en az 4 tane varsa) yoksa tüm harflerden seçer.
+  function quizPool() {
+    var learnedIds = state.ogrenilenHarfler;
+    if (learnedIds.length >= 4) {
+      return allLetters().filter(function (h) { return learnedIds.indexOf(h.id) !== -1; });
+    }
+    return allLetters();
+  }
+
+  function newQuestion() {
+    var pool = quizPool();
+    var correct = pool[Math.floor(Math.random() * pool.length)];
+    var type = Math.random() < 0.5 ? 'arabic-to-isim' : 'isim-to-arabic';
+    var others = pool.filter(function (h) { return h.id !== correct.id; });
+    var distractors = shuffle(others).slice(0, 3);
+    quiz = { letter: correct, type: type, options: shuffle([correct].concat(distractors)), answered: false, selected: null };
+  }
+
   // ---- Router ----
 
   function go(newRoute, param) {
     route = newRoute;
     routeParam = param || null;
+    if (route === 'quiz') newQuestion();
     render();
     navButtons.forEach(function (btn) {
       btn.classList.toggle('active', btn.getAttribute('data-route') === route);
@@ -72,6 +100,7 @@
     home: renderHome,
     harfler: renderHarfler,
     'harf-detay': renderHarfDetay,
+    quiz: renderQuiz,
     ilerleme: renderIlerleme
   };
 
@@ -188,10 +217,76 @@
     render();
   };
 
+  // ---- Quiz ----
+
+  function optionButton(id, labelHtml, isCorrect) {
+    var cls = 'quiz-option';
+    if (quiz.answered) {
+      if (id === quiz.selected && isCorrect) cls += ' correct';
+      else if (id === quiz.selected && !isCorrect) cls += ' wrong';
+      else if (isCorrect) cls += ' correct-hint';
+    }
+    var disabledAttr = quiz.answered ? 'disabled' : '';
+    return '<button class="' + cls + '" ' + disabledAttr + ' onclick="answerQuiz(\'' + id + '\')">' + labelHtml + '</button>';
+  }
+
+  function renderQuiz() {
+    if (!quiz.letter) newQuestion();
+
+    var promptHtml, optionsHtml;
+    if (quiz.type === 'arabic-to-isim') {
+      promptHtml = arabicWithTts(quiz.letter.arabic, null, 'lg') + '<p>Bu harfin adı nedir?</p>';
+      optionsHtml = quiz.options.map(function (o) {
+        return optionButton(o.id, o.isimTr, o.id === quiz.letter.id);
+      }).join('');
+    } else {
+      promptHtml = '<h2>' + quiz.letter.isimTr + ' <span class="okunus-inline">(' + quiz.letter.okunus + ')</span></h2><p>Hangi harf bu?</p>';
+      optionsHtml = quiz.options.map(function (o) {
+        return optionButton(o.id, '<span class="arabic quiz-opt-arabic">' + o.arabic + '</span>', o.id === quiz.letter.id);
+      }).join('');
+    }
+
+    var qs = state.quizStats;
+    var scoreLine = qs.total ? ('Skor: ' + qs.correct + ' / ' + qs.total) : 'Henüz soru cevaplanmadı.';
+    var feedback = '';
+    if (quiz.answered) {
+      feedback = quiz.selected === quiz.letter.id
+        ? '<p class="quiz-feedback correct-text">✓ Doğru!</p>'
+        : '<p class="quiz-feedback wrong-text">✗ Yanlış — doğrusu işaretlendi.</p>';
+    }
+
+    return (
+      '<section class="page-header"><h2>Harf Tanıma Quiz\'i</h2><p>' + scoreLine + '</p></section>' +
+      '<section class="card quiz-card">' +
+        promptHtml +
+        '<div class="quiz-options">' + optionsHtml + '</div>' +
+        feedback +
+        (quiz.answered ? '<button class="btn primary" onclick="nextQuestion()">Sonraki Soru</button>' : '') +
+      '</section>'
+    );
+  }
+
+  window.answerQuiz = function (id) {
+    if (quiz.answered) return;
+    quiz.answered = true;
+    quiz.selected = id;
+    state.quizStats.total++;
+    if (id === quiz.letter.id) state.quizStats.correct++;
+    Store.set(state);
+    render();
+  };
+
+  window.nextQuestion = function () {
+    newQuestion();
+    render();
+  };
+
   function renderIlerleme() {
     var total = allLetters().length;
     var learned = state.ogrenilenHarfler.length;
     var pct = state.seviyeIlerleme.elifba || 0;
+    var qs = state.quizStats;
+    var quizPct = qs.total ? Math.round((qs.correct / qs.total) * 100) : null;
 
     return (
       '<section class="page-header"><h2>İlerleme</h2></section>' +
@@ -199,6 +294,14 @@
         '<div class="progress-bar big"><div class="progress-fill" style="width:' + pct + '%"></div></div>' +
         '<p class="pct-big">%' + pct + '</p>' +
         '<p>' + learned + ' / ' + total + ' harf öğrenildi.</p>' +
+      '</section>' +
+      '<section class="card progress-card">' +
+        '<h3>Quiz Başarısı</h3>' +
+        (quizPct === null
+          ? '<p>Henüz quiz çözmedin.</p>'
+          : '<p class="pct-big">%' + quizPct + '</p><p>' + qs.correct + ' / ' + qs.total + ' doğru cevap.</p>') +
+      '</section>' +
+      '<section class="card progress-card">' +
         '<button class="btn danger" onclick="resetProgress()">İlerlemeyi Sıfırla</button>' +
       '</section>'
     );

@@ -5,6 +5,7 @@ window.Store = (function () {
   var DEFAULT_STATE = {
     ogrenilenHarfler: [],
     seviyeIlerleme: { elifba: 0 },
+    quizStats: { total: 0, correct: 0 },
     theme: 'light'
   };
 
