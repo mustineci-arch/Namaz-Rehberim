@@ -19,6 +19,10 @@
     return D.levels.find(function (l) { return l.id === 'harekeler'; });
   }
 
+  function birlesimLevel() {
+    return D.levels.find(function (l) { return l.id === 'hece-birlestirme'; });
+  }
+
   function allLetters() {
     return elifbaLevel().letters;
   }
@@ -39,6 +43,10 @@
     return state.ogrenilenHeceler.indexOf(id) !== -1;
   }
 
+  function isBirlesikLearned(id) {
+    return state.ogrenilenBirlesikHeceler.indexOf(id) !== -1;
+  }
+
   function toggleLearned(id) {
     var i = state.ogrenilenHarfler.indexOf(id);
     if (i === -1) state.ogrenilenHarfler.push(id);
@@ -55,6 +63,14 @@
     Store.set(state);
   }
 
+  function toggleBirlesikLearned(id) {
+    var i = state.ogrenilenBirlesikHeceler.indexOf(id);
+    if (i === -1) state.ogrenilenBirlesikHeceler.push(id);
+    else state.ogrenilenBirlesikHeceler.splice(i, 1);
+    updateProgress();
+    Store.set(state);
+  }
+
   function updateProgress() {
     var total = allLetters().length;
     var learned = state.ogrenilenHarfler.length;
@@ -63,6 +79,10 @@
     var heceTotal = harekelerLevel().heceler.length;
     var heceLearned = state.ogrenilenHeceler.length;
     state.seviyeIlerleme.harekeler = heceTotal ? Math.round((heceLearned / heceTotal) * 100) : 0;
+
+    var birlesikTotal = birlesimLevel().heceler.length;
+    var birlesikLearned = state.ogrenilenBirlesikHeceler.length;
+    state.seviyeIlerleme['hece-birlestirme'] = birlesikTotal ? Math.round((birlesikLearned / birlesikTotal) * 100) : 0;
   }
 
   // Dokunulabilir Arapça metin + 🔊 buton birlikte üretir.
@@ -136,12 +156,13 @@
     harfler: renderHarfler,
     'harf-detay': renderHarfDetay,
     harekeler: renderHarekeler,
+    'hece-birlestirme': renderBirlesim,
     quiz: renderQuiz,
     ilerleme: renderIlerleme
   };
 
   // Ana sayfadaki seviye kartlarının hangi route'a gideceği.
-  var LEVEL_ROUTE = { elifba: 'harfler', harekeler: 'harekeler' };
+  var LEVEL_ROUTE = { elifba: 'harfler', harekeler: 'harekeler', 'hece-birlestirme': 'hece-birlestirme' };
 
   function render() {
     var fn = renderers[route] || renderHome;
@@ -314,6 +335,55 @@
     render();
   };
 
+  // ---- Bitişik Okuma (Hece Birleştirme) ----
+
+  function renderBirlesim() {
+    var lvl = birlesimLevel();
+    var tanitim = lvl.birlesimTanitim;
+
+    var learnedCount = state.ogrenilenBirlesikHeceler.length;
+    var total = lvl.heceler.length;
+
+    var heceCards = lvl.heceler.map(function (hece) {
+      var learned = isBirlesikLearned(hece.id);
+      return (
+        '<div class="card hece-card' + (learned ? ' learned' : '') + '">' +
+          '<div class="hece-header">' +
+            '<span class="letter-name">' + hece.isimTr + '</span>' +
+            '<button class="btn ' + (learned ? 'secondary' : 'ghost') + ' hece-toggle" onclick="toggleBirlesikLearned(\'' + hece.id + '\')">' +
+              (learned ? '✓ Öğrenildi' : 'Öğrendim') +
+            '</button>' +
+          '</div>' +
+          '<div class="hece-row">' +
+            '<div class="hece-item">' + arabicWithTts(hece.ustun.arabic, hece.ustun.okunus) + '</div>' +
+            '<div class="hece-item">' + arabicWithTts(hece.esre.arabic, hece.esre.okunus) + '</div>' +
+            '<div class="hece-item">' + arabicWithTts(hece.otre.arabic, hece.otre.okunus) + '</div>' +
+          '</div>' +
+        '</div>'
+      );
+    }).join('');
+
+    return (
+      '<section class="page-header">' +
+        '<h2>Bitişik Okuma</h2>' +
+      '</section>' +
+      '<section class="card hareke-intro-card">' +
+        '<p>' + tanitim.aciklama + '</p>' +
+        arabicWithTts(tanitim.ornek.arabic, tanitim.ornek.okunus, 'lg') +
+      '</section>' +
+      '<section class="page-header">' +
+        '<h3>Pratik</h3>' +
+        '<p>Her harfi kendisiyle ikileyip üç harekeyle durmadan oku. ' + learnedCount + ' / ' + total + ' harf öğrenildi.</p>' +
+      '</section>' +
+      '<section class="hece-grid">' + heceCards + '</section>'
+    );
+  }
+
+  window.toggleBirlesikLearned = function (id) {
+    toggleBirlesikLearned(id);
+    render();
+  };
+
   // ---- Quiz ----
 
   function optionButton(id, labelHtml, isCorrect) {
@@ -414,6 +484,9 @@
     var heceTotal = harekelerLevel().heceler.length;
     var heceLearned = state.ogrenilenHeceler.length;
     var hecePct = state.seviyeIlerleme.harekeler || 0;
+    var birlesikTotal = birlesimLevel().heceler.length;
+    var birlesikLearned = state.ogrenilenBirlesikHeceler.length;
+    var birlesikPct = state.seviyeIlerleme['hece-birlestirme'] || 0;
     var qs = state.quizStats;
     var quizPct = qs.total ? Math.round((qs.correct / qs.total) * 100) : null;
 
@@ -430,6 +503,12 @@
         '<div class="progress-bar big"><div class="progress-fill" style="width:' + hecePct + '%"></div></div>' +
         '<p class="pct-big">%' + hecePct + '</p>' +
         '<p>' + heceLearned + ' / ' + heceTotal + ' harf öğrenildi.</p>' +
+      '</section>' +
+      '<section class="card progress-card">' +
+        '<h3>Bitişik Okuma</h3>' +
+        '<div class="progress-bar big"><div class="progress-fill" style="width:' + birlesikPct + '%"></div></div>' +
+        '<p class="pct-big">%' + birlesikPct + '</p>' +
+        '<p>' + birlesikLearned + ' / ' + birlesikTotal + ' harf öğrenildi.</p>' +
       '</section>' +
       '<section class="card progress-card">' +
         '<h3>Quiz Başarısı</h3>' +

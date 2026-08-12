@@ -5,7 +5,8 @@ window.Store = (function () {
   var DEFAULT_STATE = {
     ogrenilenHarfler: [],
     ogrenilenHeceler: [], // harekeler seviyesinde "öğrendim" işaretlenen harf id'leri (üstün+esre+ötre üçlüsü birlikte)
-    seviyeIlerleme: { elifba: 0, harekeler: 0 },
+    ogrenilenBirlesikHeceler: [], // hece-birlestirme seviyesinde "öğrendim" işaretlenen harf id'leri
+    seviyeIlerleme: { elifba: 0, harekeler: 0, 'hece-birlestirme': 0 },
     quizStats: { total: 0, correct: 0 },
     // Quiz'de yanlış cevaplanan harfler buraya girer (değer = üst üste doğru sayısı);
     // gereken üst üste doğruya ulaşınca kuyruktan çıkar. Bkz. app.js MASTER_STREAK.
