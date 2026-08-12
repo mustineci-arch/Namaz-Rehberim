@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kur'an Okumayı Öğren</title>
+<link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+
+<header class="topbar">
+  <span class="brand">Kur'an Okumayı Öğren</span>
+  <button id="theme-toggle" onclick="toggleTheme()">🌙</button>
+</header>
+
+<div id="app"></div>
+
+<nav class="bottom-nav">
+  <button data-route="home" onclick="go('home')">Ana Sayfa</button>
+  <button data-route="harfler" onclick="go('harfler')">Harfler</button>
+  <button data-route="ilerleme" onclick="go('ilerleme')">İlerleme</button>
+</nav>
+
+<script src="js/data-elifba.js"></script>
+<script src="js/store.js"></script>
+<script src="js/tts.js"></script>
+<script>
+  // Tema uygulama (Store yüklendikten hemen sonra, app.js'den önce çalışır)
+  (function () {
+    var s = Store.get();
+    document.documentElement.classList.toggle('dark', s.theme === 'dark');
+    document.getElementById('theme-toggle').textContent = s.theme === 'dark' ? '☀️' : '🌙';
+  })();
+
+  function toggleTheme() {
+    var s = Store.get();
+    s.theme = s.theme === 'dark' ? 'light' : 'dark';
+    Store.set(s);
+    document.documentElement.classList.toggle('dark', s.theme === 'dark');
+    document.getElementById('theme-toggle').textContent = s.theme === 'dark' ? '☀️' : '🌙';
+  }
+</script>
+<script src="js/app.js"></script>
+
+</body>
+</html>
