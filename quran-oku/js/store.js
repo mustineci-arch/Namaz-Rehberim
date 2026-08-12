@@ -6,6 +6,9 @@ window.Store = (function () {
     ogrenilenHarfler: [],
     seviyeIlerleme: { elifba: 0 },
     quizStats: { total: 0, correct: 0 },
+    // Quiz'de yanlış cevaplanan harfler buraya girer (değer = üst üste doğru sayısı);
+    // gereken üst üste doğruya ulaşınca kuyruktan çıkar. Bkz. app.js MASTER_STREAK.
+    tekrarKuyrugu: {},
     theme: 'light'
   };
 

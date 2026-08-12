@@ -73,6 +73,7 @@ header.topbar .brand{font-weight:700;color:var(--green)}
 .quiz-feedback{font-weight:600;margin:8px 0}
 .quiz-feedback.correct-text{color:var(--green)}
 .quiz-feedback.wrong-text{color:var(--danger)}
+.quiz-review-note{color:var(--gold);font-size:13px;margin-top:4px}
 
 .bottom-nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:var(--card);border-top:1px solid var(--line);padding:6px 0;z-index:10}
 .bottom-nav button{flex:1;background:none;border:none;color:var(--muted);font-size:12px;padding:8px 4px;cursor:pointer}

@@ -7,6 +7,7 @@
   var app = document.getElementById('app');
   var navButtons = document.querySelectorAll('.bottom-nav button');
   var quiz = { letter: null, type: null, options: [], answered: false, selected: null };
+  var MASTER_STREAK = 2; // tekrar kuyruğundan çıkması için gereken üst üste doğru sayısı
 
   // ---- Yardımcılar ----
 
@@ -73,11 +74,21 @@
     return allLetters();
   }
 
+  // Tekrar kuyruğunda (yanlış cevaplanmış, henüz "öğrenilmiş" sayılmayan) harf var mı?
+  function reviewIds() {
+    return Object.keys(state.tekrarKuyrugu);
+  }
+
   function newQuestion() {
-    var pool = quizPool();
-    var correct = pool[Math.floor(Math.random() * pool.length)];
+    var ids = reviewIds();
+    // Kuyrukta harf varsa soru öncelikle oradan gelir — o harfler doğru cevaplanana kadar tekrar tekrar sorulur.
+    var correctPool = ids.length
+      ? allLetters().filter(function (h) { return ids.indexOf(h.id) !== -1; })
+      : quizPool();
+    var correct = correctPool[Math.floor(Math.random() * correctPool.length)];
     var type = Math.random() < 0.5 ? 'arabic-to-isim' : 'isim-to-arabic';
-    var others = pool.filter(function (h) { return h.id !== correct.id; });
+    // Şıklar için her zaman tüm harfler arasından çeşitlilik sağlanır.
+    var others = allLetters().filter(function (h) { return h.id !== correct.id; });
     var distractors = shuffle(others).slice(0, 3);
     quiz = { letter: correct, type: type, options: shuffle([correct].concat(distractors)), answered: false, selected: null };
   }
@@ -250,13 +261,23 @@
     var scoreLine = qs.total ? ('Skor: ' + qs.correct + ' / ' + qs.total) : 'Henüz soru cevaplanmadı.';
     var feedback = '';
     if (quiz.answered) {
-      feedback = quiz.selected === quiz.letter.id
-        ? '<p class="quiz-feedback correct-text">✓ Doğru!</p>'
-        : '<p class="quiz-feedback wrong-text">✗ Yanlış — doğrusu işaretlendi.</p>';
+      var wasInReview = quiz.wasInReview;
+      if (quiz.selected === quiz.letter.id) {
+        feedback = wasInReview
+          ? '<p class="quiz-feedback correct-text">✓ Doğru! (' + quiz.letter.isimTr + ' — tekrar ' + quiz.streakAfter + '/' + MASTER_STREAK + ')</p>'
+          : '<p class="quiz-feedback correct-text">✓ Doğru!</p>';
+      } else {
+        feedback = '<p class="quiz-feedback wrong-text">✗ Yanlış — doğrusu işaretlendi. ' + quiz.letter.isimTr + ' tekrar listesine eklendi, öğrenene kadar tekrar sorulacak.</p>';
+      }
     }
 
+    var ids = reviewIds();
+    var reviewNote = ids.length
+      ? '<p class="quiz-review-note">🔁 Tekrar listesinde: ' + ids.map(function (id) { return findLetter(id).isimTr; }).join(', ') + '</p>'
+      : '';
+
     return (
-      '<section class="page-header"><h2>Harf Tanıma Quiz\'i</h2><p>' + scoreLine + '</p></section>' +
+      '<section class="page-header"><h2>Harf Tanıma Quiz\'i</h2><p>' + scoreLine + '</p>' + reviewNote + '</section>' +
       '<section class="card quiz-card">' +
         promptHtml +
         '<div class="quiz-options">' + optionsHtml + '</div>' +
@@ -271,7 +292,26 @@
     quiz.answered = true;
     quiz.selected = id;
     state.quizStats.total++;
-    if (id === quiz.letter.id) state.quizStats.correct++;
+
+    var correctId = quiz.letter.id;
+    quiz.wasInReview = state.tekrarKuyrugu.hasOwnProperty(correctId);
+
+    if (id === correctId) {
+      state.quizStats.correct++;
+      if (quiz.wasInReview) {
+        var streak = state.tekrarKuyrugu[correctId] + 1;
+        if (streak >= MASTER_STREAK) {
+          delete state.tekrarKuyrugu[correctId]; // öğrenildi, kuyruktan çıkar
+          quiz.streakAfter = streak;
+        } else {
+          state.tekrarKuyrugu[correctId] = streak;
+          quiz.streakAfter = streak;
+        }
+      }
+    } else {
+      state.tekrarKuyrugu[correctId] = 0; // yanlış cevaplandı, tekrar kuyruğuna gir (veya sıfırdan başla)
+    }
+
     Store.set(state);
     render();
   };
@@ -300,6 +340,9 @@
         (quizPct === null
           ? '<p>Henüz quiz çözmedin.</p>'
           : '<p class="pct-big">%' + quizPct + '</p><p>' + qs.correct + ' / ' + qs.total + ' doğru cevap.</p>') +
+        (reviewIds().length
+          ? '<p class="quiz-review-note">🔁 ' + reviewIds().length + ' harf tekrar listesinde.</p>'
+          : '') +
       '</section>' +
       '<section class="card progress-card">' +
         '<button class="btn danger" onclick="resetProgress()">İlerlemeyi Sıfırla</button>' +
