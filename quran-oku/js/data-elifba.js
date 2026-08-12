@@ -107,19 +107,14 @@ window.ELIFBA_DATA = {
       ],
       heceler: [] // aşağıda otomatik üretilir, bkz. dosya sonu
     },
-    {
-      id: 'hece-birlestirme',
-      title: 'Bitişik Okuma (Hece Birleştirme)',
-      aciklama: 'İki heceyi durmadan, tek bir nefeste birleştirerek okumayı öğren.',
-      unlocked: true,
-      birlesimTanitim: {
-        aciklama: 'Şimdiye kadar her harfi tek başına harekesiyle okudun. Kur\'an okurken harfler art arda gelir ve aralarında durmadan, birleştirerek okunur. Örneğin "بَ" (be) ile "بَ" (be) art arda gelince "be...be" diye durarak değil, "bebe" diye tek seferde okunur.',
-        ornek: { arabic: 'بَبَ', okunus: 'bebe' }
-      },
-      heceler: [] // aşağıda otomatik üretilir, bkz. dosya sonu
-    },
-    { id:'sukun-sedde-tenvin', title:'Sükun, Şedde, Tenvin', aciklama:'Çok yakında', unlocked:false, letters:[] },
-    { id:'med-harfleri', title:'Med Harfleri', aciklama:'Çok yakında', unlocked:false, letters:[] },
+    // Not: sıralama gerçek Elifba/Kaide müfredatına göre düzeltildi (bkz. proje notları) —
+    // Harekeler'den sonra doğrudan Cezim/Sükûn'a geçiliyor, uydurma bir "bitişik okuma"
+    // ara basamağı yok. Sonraki dört seviye içerik olarak henüz boş; doldururken
+    // içerik doğruluğu için kaynak teyidi yapılacak.
+    { id:'sukun', title:'Cezim (Sükûn)', aciklama:'Çok yakında', unlocked:false, letters:[] },
+    { id:'med', title:'Med (Uzatma)', aciklama:'Çok yakında', unlocked:false, letters:[] },
+    { id:'sedde', title:'Şedde', aciklama:'Çok yakında', unlocked:false, letters:[] },
+    { id:'tenvin', title:'Tenvin', aciklama:'Çok yakında', unlocked:false, letters:[] },
     { id:'hece-kelime', title:'Hece ve Kelime Okuma', aciklama:'Çok yakında', unlocked:false, letters:[] }
   ]
 };
@@ -146,22 +141,6 @@ window.ELIFBA_DATA = {
       ustun: { arabic: h.arabic + FATHA, okunus: k + 'e' },
       esre: { arabic: h.arabic + KASRA, okunus: k + 'i' },
       otre: { arabic: h.arabic + DAMMA, okunus: k + 'u' }
-    };
-  });
-
-  // "Bitişik okuma" pratiği: her harf kendisiyle ikilenip 3 harekeyle birleştirilerek
-  // durmadan/akıcı okuma alıştırması oluşturur (örn. بَبَ = "bebe").
-  // Elif kendi ünsüz sesi olmayan bir harf olduğundan (KONSONANT['elif']===''), ikilemesi
-  // ("ee") anlamlı bir okuma kalıbı oluşturmuyor — bu pratikten hariç tutuldu.
-  var birlesimLevel = window.ELIFBA_DATA.levels.find(function (l) { return l.id === 'hece-birlestirme'; });
-  birlesimLevel.heceler = elifbaHarfleri.filter(function (h) { return h.id !== 'elif'; }).map(function (h) {
-    var k = KONSONANT[h.id] || '';
-    return {
-      id: h.id,
-      isimTr: h.isimTr,
-      ustun: { arabic: h.arabic + FATHA + h.arabic + FATHA, okunus: k + 'e' + k + 'e' },
-      esre: { arabic: h.arabic + KASRA + h.arabic + KASRA, okunus: k + 'i' + k + 'i' },
-      otre: { arabic: h.arabic + DAMMA + h.arabic + DAMMA, okunus: k + 'u' + k + 'u' }
     };
   });
 })();
