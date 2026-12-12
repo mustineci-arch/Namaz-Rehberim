@@ -72,3 +72,9 @@ nav a{flex:1 1 0;min-width:44px;padding:0 1px}nav a span{font-size:10.5px}
 .mb{flex-direction:column;height:auto;min-height:64px;font-size:15px;padding:8px}.mb .ar-m{font-family:"Noto Naskh Arabic","Amiri",serif;font-size:20px}
 .mb.sel{background:var(--accent);color:var(--accent-ink)}.mb.ok{background:var(--okbg);border-color:var(--ok);color:var(--ok);opacity:.7}.mb.no{background:var(--badbg);border-color:var(--bad);color:var(--bad);animation:shk .3s}
 @keyframes shk{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+.fgrid{display:grid;gap:6px;margin-bottom:12px}.fgrid.c2{grid-template-columns:repeat(2,1fr)}.fgrid.c3{grid-template-columns:repeat(3,1fr)}
+.fc{flex-direction:column;align-items:stretch;gap:0;height:auto;min-height:72px;padding:4px 6px 6px;border-radius:12px;position:relative;text-align:center;color:var(--ink)}
+.fc .fn{position:absolute;left:6px;top:2px;font-size:11px;color:var(--muted)}.fc .fa{font-family:"Noto Naskh Arabic","Amiri",serif;font-size:26px;line-height:1.4;color:var(--accent)}
+.fc .ft{font-size:12px;font-weight:600;line-height:1.2}.fc .fm{font-size:11px;color:var(--muted);line-height:1.25;margin-top:3px}
+.fc.on{background:var(--accent);border-color:var(--accent)}.fc.on .fa,.fc.on .ft,.fc.on .fn,.fc.on .fm{color:var(--accent-ink)}
+.fol-tools .btn{flex:1 1 140px}

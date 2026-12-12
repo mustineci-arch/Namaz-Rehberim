@@ -117,5 +117,9 @@ async function learnLesson(page,good=true){
     await page.click(`[data-act=l][data-k="${ids[0]}"]`);await page.click(`[data-act=r][data-k="${ids[1]}"]`);await page.waitForTimeout(900);
     for(const id of ids){await page.click(`[data-act=l][data-k="${id}"]`);await page.click(`[data-act=r][data-k="${id}"]`)}}
   t('K2 eşleştirme tamamlanıyor',lefts===5&&await page.locator('h1:has-text("Eşleştirme")').count()&&/4 \/ 5/.test(await page.textContent('#app')),await page.textContent('#app'));
+  await page.goto(URL+'#/stats');await page.goto(URL+'#/follow');
+  t('F1 takip sayfası: 99 isim sırayla, yatay taşma yok',await page.locator('.fc').count()===99&&(await page.locator('.fc .fn').allTextContents()).map(Number).every((n,i)=>n===i+1)&&await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  await page.click('.fc[data-k="40"]');t('F2 işaretleme',await page.locator('.fc.on').count()===1);
+  const pdf=await page.request.get(URL+'esma-99-isim.pdf');t('F3 PDF erişilebilir',pdf.ok()&&(await pdf.body()).slice(0,4).toString()==='%PDF');
   t('E konsol hatası yok',!errs.length,errs.join(' | '));
   console.log(`\n${pass} geçti, ${fail} kaldı`);await b.close();process.exit(fail?1:0)})();

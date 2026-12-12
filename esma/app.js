@@ -216,7 +216,7 @@ function home(){
   :L>=N?`<section class="card hl"><h2>99 isim tamamlandı 🌙</h2><p>Tekrar ve sınav devam eder; ilerleme 99'u aşmaz.</p><a class="btn primary" href="#/review">Tekrara git</a></section>`
   :`<section class="card hl"><h2>${met?'Bir ders daha?':'Sıradaki ders'}</h2><p style="margin:0"><strong>${pos(a)}–${pos(b)}</strong> · ${Array.from({length:b-a+1},(_,i)=>esc(byId(a+i).isim)).join(', ')}</p><p class="muted">${met?'Günlük hedefi tamamladın. Günde istediğin kadar ders yapabilirsin; çok hızlı gidersen tekrar yükü artar.':`Hedef: günde ${goal} yeni isim (${goal-td.n} kaldı). İstediğin kadar fazla ders yapabilirsin.`}</p><a class="btn primary" href="#/learn" style="width:100%">${met?'Yeni ders başlat':'Derse başla'}</a></section>`}
   <div class="grid3"><a class="stat" href="#/stats"><b>${L}</b>Öğrenilen</a><a class="stat ${due?'alert':''}" href="#/review"><b>${due}</b>Tekrar zamanı${hard?` · ${hard} zor`:''}</a><a class="stat" href="#/learn"><b>${N-L}</b>Kalan</a></div>
-  <div class="row">${ytBtn()}</div>
+  <div class="row">${ytBtn()}<a class="btn" href="#/follow">📄 99 ismi dinlerken takip et</a></div>
   <section class="card"><h2>Öğrenme yolu</h2>${progressBar(L,N,'Genel ilerleme')}<p class="muted" style="margin-top:0">%${pct()} · her adım kaydedilir, cihazında saklanır.</p>${pathMap()}</section>
   <section class="card"><details><summary>Öğrenilenler (${L})</summary><p class="chipsl">${learnedChips||'Henüz yok.'}</p></details><details><summary>Henüz öğrenilmeyenler (${N-L})</summary><p class="chipsl">${restChips||'Hepsi tamam.'}</p></details></section>
   <section class="card"><h2>Rozetler</h2><div class="badges">${badges().map(x=>`<span class="bdg ${x[2]?'on':''}" title="${x[1]}"><span aria-hidden="true">${x[0]}</span>${x[1]}<span class="sr">${x[2]?' (kazanıldı)':' (kilitli)'}</span></span>`).join('')}</div></section>
@@ -402,8 +402,22 @@ function match(rounds,errs){
     else draw()}
   draw()}
 
+/* ---------- Dinlerken takip çizelgesi ---------- */
+function follow(){
+  touch('follow');
+  let cols=+(sessionStorage.getItem('esma-cols')||3),mean=false,mark=+(sessionStorage.getItem('esma-mark')||0);
+  function draw(){
+    view(`<h1>99 İsim · Takip</h1><p class="muted" style="margin:0 0 8px">Dinlerken gözle takip et. Bir isme dokunursan yerini işaretler.</p>
+    <div class="row fol-tools">${ytBtn()}<a class="btn" href="esma-99-isim.pdf" target="_blank" rel="noopener">📄 PDF aç</a></div>
+    <div class="row" role="group" aria-label="Görünüm"><button data-act="c" data-v="2" aria-pressed="${cols===2}" class="${cols===2?'primary':''}">2 sütun</button><button data-act="c" data-v="3" aria-pressed="${cols===3}" class="${cols===3?'primary':''}">3 sütun</button><button data-act="m" aria-pressed="${mean}" class="${mean?'primary':''}">Anlamlar ${mean?'açık':'kapalı'}</button></div>
+    <div class="fgrid c${cols}">${D.map(d=>`<button class="fc ${mark===d.id?'on':''}" data-act="k" data-k="${d.id}" aria-pressed="${mark===d.id}" aria-label="${d.id}. ${esc(d.isim)}"><span class="fn">${d.id}</span><span class="fa" lang="ar" dir="rtl">${esc(d.arapca)}</span><span class="ft">${esc(d.isim)}</span>${mean?`<span class="fm">${esc(d.kisaAnlam)}</span>`:''}</button>`).join('')}</div>`,
+    {c(b){cols=+b.dataset.v;sessionStorage.setItem('esma-cols',cols);const y=scrollY;draw();scrollTo(0,y)},m(){mean=!mean;const y=scrollY;draw();scrollTo(0,y)},
+     k(b){const id=+b.dataset.k;mark=mark===id?0:id;sessionStorage.setItem('esma-mark',mark);$$('.fc').forEach(x=>{const on=+x.dataset.k===mark;x.classList.toggle('on',on);x.setAttribute('aria-pressed',on)})}});
+    if(mark){const e=$('.fc.on');if(e)e.scrollIntoView({block:'center'})}}
+  draw()}
+
 /* ---------- Yönlendirme ---------- */
-const routes={'':home,learn,list,review,quiz,cards:cardHub,stats,settings};
+const routes={'':home,learn,list,review,quiz,cards:cardHub,follow,stats,settings};
 function route(){const h=(location.hash.replace(/^#\/?/,'')||'').split('/')[0];const f=routes[h]||home;
   $$('#nav a').forEach(a=>a.dataset.r===(routes[h]?h:'')?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
   f();window.scrollTo(0,0)}
