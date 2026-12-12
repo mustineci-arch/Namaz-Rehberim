@@ -1,0 +1,344 @@
+(()=>{
+'use strict';
+const D=window.ESMA_DATA,N=D.length,DAY=864e5,MIN=6e4;
+const INT=[10*MIN/DAY,1,3,7,14,30];            // tekrar aralıkları (gün): ders içi ~10 dk, 1, 3, 7, 14, 30
+const KEY='esma-rehberim-v2',OLD='esma-rehberim-sirali-v1';
+const YT='https://www.youtube.com/results?search_query=Mustafa+%C3%96zcan+G%C3%BCne%C5%9Fdo%C4%9Fdu';
+const NOTE='Kaynak: başlangıç verisi (özet). Arapça yazım, anlam ve benzer isim farkları Diyanet / TDV İslâm Ansiklopedisi ile henüz bağımsız doğrulanmadı; kısa anlam tüm manaları kapsamaz.';
+const byId=id=>D[id-1];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
+const pad=n=>String(n).padStart(2,'0');
+const ymd=t=>{const d=new Date(t);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const fmt=t=>t?new Date(t).toLocaleString('tr-TR',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'}):'—';
+let S,persist=true,acts={};
+
+/* ---------- Durum ---------- */
+const def=()=>({v:2,settings:{daily:3,theme:'system',hide:false},learned:0,names:{},lessonDates:[],lessons:0,lastStudy:null,checkpoint:null,quiz:{asked:0,correct:0},done:false});
+const num=(x,lo,hi,d)=>{x=Number(x);return Number.isFinite(x)?Math.min(hi,Math.max(lo,Math.round(x))):d};
+function sanitize(x){
+  const s=def();if(!x||typeof x!=='object')return s;
+  if(x.settings){s.settings.daily=[2,3,5,10].includes(x.settings.daily)?x.settings.daily:3;
+    s.settings.theme=['system','light','dark'].includes(x.settings.theme)?x.settings.theme:'system';s.settings.hide=!!x.settings.hide}
+  s.learned=num(x.learned,0,N,0);
+  if(x.names&&typeof x.names==='object')for(const k in x.names){const id=+k;if(!(id>=1&&id<=N))continue;const o=x.names[k]||{};
+    s.names[id]={seen:!!o.seen,legacy:!!o.legacy,hard:!!o.hard,first:+o.first||0,due:+o.due||0,lastAt:+o.lastAt||0,lastOk:+o.lastOk||0,
+      level:num(o.level,0,5,0),ok:num(o.ok,0,1e6,0),lapses:num(o.lapses,0,1e6,0),gap:Math.max(0,+o.gap||0),
+      days:Array.isArray(o.days)?[...new Set(o.days.filter(d=>/^\d{4}-\d\d-\d\d$/.test(d)))].slice(-60):[],
+      lastRes:['wrong','hard','good','easy'].includes(o.lastRes)?o.lastRes:''}}
+  for(let i=1;i<=s.learned;i++)if(!s.names[i])s.names[i]={seen:true,legacy:false,hard:false,first:0,due:Date.now(),lastAt:0,lastOk:0,level:0,ok:0,lapses:0,gap:0,days:[],lastRes:''};
+  s.lessonDates=Array.isArray(x.lessonDates)?x.lessonDates.filter(d=>/^\d{4}-\d\d-\d\d$/.test(d)).slice(-400):[];
+  s.lessons=num(x.lessons,0,1e5,0);s.lastStudy=x.lastStudy&&typeof x.lastStudy==='object'?{route:/^[a-z]*$/.test(x.lastStudy.route)?x.lastStudy.route:'',at:+x.lastStudy.at||0}:null;
+  if(x.checkpoint&&x.checkpoint.upto>=1&&x.checkpoint.upto<=N)s.checkpoint={upto:num(x.checkpoint.upto,1,N,10),legacy:!!x.checkpoint.legacy};
+  if(x.quiz){s.quiz.asked=num(x.quiz.asked,0,1e7,0);s.quiz.correct=Math.min(s.quiz.asked,num(x.quiz.correct,0,1e7,0))}
+  s.done=!!x.done&&s.learned>=N;return s}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S));persist=true}catch(e){persist=false}}
+function legacyImport(n){n=num(n,1,N,0);if(!n)return false;
+  for(let i=1;i<=n;i++){const o=nm(i);o.seen=true;o.legacy=true}
+  S.checkpoint={upto:n,legacy:true};return true}
+function load(){
+  try{const r=localStorage.getItem(KEY);if(r){S=sanitize(JSON.parse(r));return}}catch(e){persist=false}
+  S=def();
+  try{const o=parseInt(localStorage.getItem(OLD),10);if(o>0){legacyImport(o);save()}}catch(e){}
+}
+const nm=id=>S.names[id]||(S.names[id]={seen:false,legacy:false,hard:false,first:0,due:0,lastAt:0,lastOk:0,level:0,ok:0,lapses:0,gap:0,days:[],lastRes:''});
+
+/* ---------- Öğrenme mantığı ---------- */
+function status(id){
+  const n=S.names[id];
+  if(id<=S.learned){return n&&n.days.length>=3&&n.gap>=7?'pekişti':'öğrenildi'}
+  if(n&&n.legacy)return 'önceki onay';
+  return n&&n.seen?'okundu':'kilitli';
+}
+const slug=s=>s.replace(/ş/g,'s').replace(/ö/g,'o').replace(/î/g,'i').replace(/ğ/g,'g').replace(/ü/g,'u');
+function rate(id,r,now=Date.now()){
+  const n=nm(id);n.seen=true;n.first=n.first||now;n.lastAt=now;
+  n.lastRes=['wrong','hard','good','easy'][r];
+  S.quiz.asked++;if(r>=2)S.quiz.correct++;
+  if(r===0){n.level=Math.max(0,n.level-1);n.lapses++;n.hard=true;n.due=now+DAY}
+  else if(r===1){n.hard=true;n.due=Math.min(n.due||Infinity,now+DAY)}
+  else if(!n.due||n.due<=now){            // aralık yalnızca tekrar zamanı gelmişse uzar
+    const gap=n.lastOk?(now-n.lastOk)/DAY:0;n.gap=Math.max(n.gap,gap);
+    n.level=Math.min(5,n.level+(r===3?2:1));n.due=now+INT[n.level]*DAY;n.ok++;n.lastOk=now;n.hard=false;
+    const d=ymd(now);if(!n.days.includes(d))n.days.push(d)
+  }else{n.lastOk=n.lastOk||now;const d=ymd(now);if(r>=2&&!n.days.includes(d)&&id<=S.learned)n.days.push(d)}
+  save()}
+const dueIds=()=>{const now=Date.now(),a=[];for(let i=1;i<=S.learned;i++){const n=S.names[i];if(n&&(!n.due||n.due<=now))a.push(i)}return a};
+const hardIds=()=>{const a=[];for(let i=1;i<=S.learned;i++)if(S.names[i]&&S.names[i].hard)a.push(i);return a};
+function schedule(id,now=Date.now()){const n=nm(id);n.seen=true;n.first=n.first||now;n.level=0;n.due=now+10*MIN}
+function afterAdvance(prev){
+  const L=S.learned;
+  if(L>=N&&prev<N)S.checkpoint={upto:N,legacy:false};
+  else if(Math.floor(L/10)>Math.floor(prev/10))S.checkpoint={upto:Math.floor(L/10)*10,legacy:false}}
+function todayDone(){return S.lessonDates.includes(ymd(Date.now()))}
+const touch=r=>{S.lastStudy={route:r,at:Date.now()};save()};
+
+/* ---------- Yardımcılar (arayüz) ---------- */
+const app=$('#app');
+function view(html,a){app.innerHTML=html;acts=a||{};const f=$('h1',app);document.title=(f?f.textContent+' – ':'')+'Esmâ Rehberim';if(f){f.tabIndex=-1}}
+app.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(b&&!b.disabled&&acts[b.dataset.act])acts[b.dataset.act](b,e)});
+const live=t=>{$('#live').textContent=t};
+const arabic=(t,c='ar-s')=>`<div class="${c}" lang="ar" dir="rtl">${esc(t)}</div>`;
+const badge=id=>{const s=status(id);return `<span class="badge s-${slug(s).replace(/ /g,'-')}">${s}</span>`};
+const pct=()=>Math.round(100*S.learned/N);
+const progressBar=(v,m,l)=>`<div class="progress" role="progressbar" aria-label="${l}" aria-valuemin="0" aria-valuemax="${m}" aria-valuenow="${v}"><span style="width:${100*v/m}%"></span></div>`;
+const ytBtn=()=>`<a class="btn yt" href="${YT}" target="_blank" rel="noopener noreferrer" data-yt><span aria-hidden="true">▶</span> Mustafa Özcan Güneşdoğdu – YouTube’da dinle</a>`;
+const pos=id=>pad(id);
+function applyTheme(){const t=S.settings.theme,r=document.documentElement;if(t==='system')r.removeAttribute('data-theme');else r.setAttribute('data-theme',t)}
+function nameCard(id,{meaning=true,detail=false}={}){const d=byId(id);
+  return `<div class="item"><span class="num">${pos(id)}</span><div class="names"><h2>${esc(d.isim)}</h2>${meaning?`<p class="muted" style="margin:0">${esc(d.kisaAnlam)}</p>`:''}</div>${arabic(d.arapca)}</div>`}
+
+/* ---------- Oturum bileşenleri ---------- */
+// Aktif hatırlama: mode 'name' (isim gösterilir) | 'next' (önceki isim gösterilir, sıradaki istenir)
+function recall(ids,o){
+  const q=ids.map(id=>({id,retry:false}));let i=0,rev=false;const res={};
+  function draw(){
+    if(i>=q.length)return o.onDone(res);
+    const it=q[i],id=it.id,d=byId(id),p=id>1?byId(id-1):null,n=id<N?byId(id+1):null;
+    let front;
+    if(o.mode==='next'){front=p?`<p class="ctx">Önceki isim</p><div class="card"><h2>${pos(id-1)} · ${esc(p.isim)}</h2>${arabic(p.arapca,'ar-big')}</div><p><strong>Sıradaki isim hangisi?</strong> Anlamını da düşün.</p>`
+      :`<p><strong>Listenin ilk ismi hangisi?</strong> Anlamını da düşün.</p>`}
+    else front=`${p?`<p class="ctx">Öncesi: ${pos(id-1)} · ${esc(p.isim)}</p>`:'<p class="ctx">Listenin ilk ismi</p>'}<div class="card"><h2>${pos(id)} · ${esc(d.isim)}</h2>${arabic(d.arapca,'ar-big')}</div><p><strong>Anlamını ve sıradaki ismi hatırla.</strong></p>`;
+    const back=`<div class="card hl">${o.mode==='next'?`<h2>${pos(id)} · ${esc(d.isim)}</h2>${arabic(d.arapca,'ar-big')}`:''}<p>${esc(d.kisaAnlam)}</p>${n&&o.mode!=='next'?`<p class="ctx">Sıradaki: ${pos(id+1)} · ${esc(n.isim)}</p>`:''}</div>
+      <p><strong>Ne kadar hatırladın?</strong></p><div class="rate"><button data-act="r0">Hatırlamadım</button><button data-act="r1">Zor hatırladım</button><button data-act="r2" class="primary">Doğru hatırladım</button><button data-act="r3">Çok iyi biliyorum</button></div>`;
+    view(`<h1>${esc(o.title)}</h1>${progressBar(i,q.length,'Oturum ilerlemesi')}<p class="ctx">${i+1} / ${q.length}${it.retry?' · yanlışlar yeniden':''}</p>${front}${rev?back:`<button class="primary" data-act="show">Cevabı göster</button>`}`,
+      {show(){rev=true;draw();$('[data-act=r2]').focus()},r0:()=>go(0),r1:()=>go(1),r2:()=>go(2),r3:()=>go(3)})}
+  function go(r){const it=q[i];
+    if(!it.retry){res[it.id]=r;if(o.rate!==false)rate(it.id,r);if(r===0&&o.retry!==false)q.push({id:it.id,retry:true})}
+    rev=false;i++;draw()}
+  draw()}
+
+// Yeni isim kartları
+function cards(ids,onDone){
+  let i=0;const shown={},conf={};
+  function draw(){const id=ids[i],d=byId(id),hide=S.settings.hide&&!shown[id];nm(id).seen=true;save();
+    const all=ids.every(x=>conf[x]);let det=false;
+    view(`<h1>Yeni isim ${i+1} / ${ids.length}</h1>${progressBar(i+1,ids.length,'Kart ilerlemesi')}
+      <div class="card"><div class="item"><span class="num">${pos(id)}</span><div class="names"><h2>${esc(d.isim)}</h2></div>${arabic(d.arapca)}</div>
+      ${hide?`<button data-act="mean" class="primary">Anlamı göster</button>`:`<p><strong>Kısa anlam:</strong> ${esc(d.kisaAnlam)}</p>`}
+      <button class="tog" data-act="det" aria-expanded="false" aria-controls="dt">Ayrıntılı anlamı göster</button><div class="detail" id="dt" hidden><p>${esc(d.ayrintiliAnlam)}</p><small>${NOTE}</small></div>
+      <p class="muted">Adı, Arapça yazılışını, anlamını ve sıradaki yerini birlikte öğren.</p>
+      <button data-act="conf" class="${conf[id]?'':'primary'}" ${hide?'disabled':''}>${conf[id]?'✓ Onaylandı':'Adı ve anlamı hatırlıyorum'}</button></div>
+      <div class="row"><button data-act="prev" ${i?'':'disabled'}>← Önceki</button><button data-act="next" ${i<ids.length-1?'':'disabled'}>Sonraki →</button></div>
+      <button class="primary" data-act="fin" ${all?'':'disabled'} style="width:100%">Blok sınavına geç</button>${all?'':'<small>Tüm isimleri onayladıktan sonra sınav açılır.</small>'}`,
+      {mean(){shown[id]=true;draw()},det(b){det=!det;b.setAttribute('aria-expanded',det);$('#dt').hidden=!det;b.textContent=det?'Ayrıntılı anlamı gizle':'Ayrıntılı anlamı göster'},
+       conf(){conf[id]=true;if(i<ids.length-1)i++;draw()},prev(){i--;draw()},next(){i++;draw()},fin:onDone})}
+  draw()}
+
+// Soru üreticileri
+function distract(id,k,key){const seen=new Set([key(id)]),out=[id];
+  const cand=shuffle(Array.from({length:N},(_,i)=>i+1).filter(x=>x!==id)).sort((a,b)=>(Math.abs(a-id)>8)-(Math.abs(b-id)>8));
+  for(const c of cand){if(out.length>=k)break;const v=key(c);if(!seen.has(v)){seen.add(v);out.push(c)}}
+  return shuffle(out)}
+const qN2M=id=>({t:'mc',tid:id,ans:id,prompt:'Bu ismin anlamı hangisi?',big:`<h2>${esc(byId(id).isim)}</h2>${arabic(byId(id).arapca,'ar-big')}`,opts:distract(id,4,x=>byId(x).kisaAnlam).map(x=>({k:x,l:byId(x).kisaAnlam}))});
+const qM2N=id=>({t:'mc',tid:id,ans:id,prompt:'Bu anlam hangi isme aittir?',big:`<p><em>${esc(byId(id).kisaAnlam)}</em></p>`,opts:distract(id,4,x=>byId(x).isim).map(x=>({k:x,l:byId(x).isim+'  '+byId(x).arapca}))});
+const qNext=id=>({t:'mc',tid:id,ans:id,prompt:`<strong>${pos(id-1)} · ${esc(byId(id-1).isim)}</strong> isminden SONRA hangi isim gelir?`,big:'',opts:distract(id,4,x=>byId(x).isim).map(x=>({k:x,l:byId(x).isim}))});
+const qPrev=id=>({t:'mc',tid:id,ans:id,prompt:`<strong>${pos(id+1)} · ${esc(byId(id+1).isim)}</strong> isminden ÖNCE hangi isim gelir?`,big:'',opts:distract(id,4,x=>byId(x).isim).map(x=>({k:x,l:byId(x).isim}))});
+const qType=id=>({t:'type',tid:id,ans:id,prev:id>1?id-1:0,next:id<S.learned&&id<N?id+1:0});
+const qSelf=id=>({t:'self',tid:id});
+const qOrder=(a,b)=>({t:'order',ids:Array.from({length:b-a+1},(_,i)=>a+i)});
+const norm=s=>s.toLocaleLowerCase('tr').replace(/ı/g,'i').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[’'`´]/g,'').replace(/^\s+|\s+$/g,'').replace(/\s+/g,' ');
+function nameMatch(a,t){const x=norm(a),y=norm(t),st=s=>s.replace(/^e[a-z]{1,2}-/,'').replace(/[^a-z]/g,'');return x.replace(/[^a-z]/g,'')===y.replace(/[^a-z]/g,'')||st(x)===st(y)&&st(x).length>1}
+
+// Soru motoru: qs sırayla sorulur; sonuçlar onDone(results)
+function runQuiz(qs,o){
+  let i=0;const results=[];
+  function next(ok,extra){results.push(Object.assign({q:qs[i],ok},extra||{}));i++;draw()}
+  function head(){return `<h1>${esc(o.title)}</h1>${progressBar(i,qs.length,'Sınav ilerlemesi')}<p class="ctx">${i+1} / ${qs.length}</p>`}
+  function fb(ok,txt,nextAct){return `<div class="fb ${ok?'ok':'no'}" role="status">${ok?'Doğru ✓':'Yanlış ✗'} ${txt||''}</div><button class="primary" data-act="cont">${i<qs.length-1?'Devam':'Sonucu gör'}</button>`}
+  function draw(){
+    if(i>=qs.length)return o.onDone(results);
+    const q=qs[i];
+    if(q.t==='mc'){
+      view(`${head()}<div class="card">${q.big||''}<p>${q.prompt}</p></div><div class="opts" role="group" aria-label="Seçenekler">${q.opts.map((p,j)=>`<button data-act="opt" data-k="${p.k}">${esc(p.l)}</button>`).join('')}</div><div id="fbk"></div>`,
+        {opt(b){const k=+b.dataset.k,ok=k===q.ans;$$('.opts button').forEach(x=>{x.disabled=true;if(+x.dataset.k===q.ans)x.classList.add('ok')});if(!ok)b.classList.add('no');
+          $('#fbk').innerHTML=fb(ok,ok?'':`Doğrusu: <strong>${esc(byId(q.ans).isim)}</strong> — ${esc(byId(q.ans).kisaAnlam)}`);live(ok?'Doğru':'Yanlış');acts.cont=()=>next(ok,{given:k});$('[data-act=cont]').focus()}})
+    }else if(q.t==='type'){
+      const p=q.prev?byId(q.prev):null,n=q.next?byId(q.next):null;
+      view(`${head()}<div class="card"><p>Boş bırakılan ismi yaz:</p><p><strong>${p?pos(q.prev)+' · '+esc(p.isim):'(başlangıç)'}</strong> → <strong>____</strong> → <strong>${n?pos(q.next)+' · '+esc(n.isim):'…'}</strong></p><label for="ans" class="muted">İsmin okunuşu (ör. Er-Rahîm; “Er-”, “El-” ve şapkalar zorunlu değil)</label><input id="ans" type="text" autocomplete="off" autocapitalize="off" spellcheck="false"><div class="row"><button class="primary" data-act="chk">Kontrol et</button></div></div><div id="fbk"></div>`,
+        {chk(){const t=$('#ans').value.trim(),d=byId(q.ans),ok=nameMatch(d.isim,t);$('#ans').disabled=true;$('[data-act=chk]').disabled=true;
+          if(ok){$('#fbk').innerHTML=fb(true,`${esc(d.isim)}`);acts.cont=()=>next(true)}
+          else{$('#fbk').innerHTML=`<div class="fb no" role="status">Eşleşmedi. Doğrusu: <strong>${esc(d.isim)}</strong> ${esc(d.arapca)}<br>Yazımı farklı ama bildiysen kendin değerlendir:</div><div class="row"><button data-act="yes">Bildim sayılır</button><button class="primary" data-act="no">Bilemedim</button></div>`;
+            acts.yes=()=>next(true,{self:true});acts.no=()=>next(false)}
+          live('Kontrol edildi')}});
+      const inp=$('#ans');inp.focus();inp.addEventListener('keydown',e=>{if(e.key==='Enter'&&!inp.disabled)acts.chk()})
+    }else if(q.t==='self'){
+      let rev=false;const d=byId(q.tid);
+      (function s(){view(`${head()}<div class="card"><p>Bu ismin Türkçe anlamını kendi cümlelerinle hatırla:</p><h2>${pos(q.tid)} · ${esc(d.isim)}</h2>${arabic(d.arapca,'ar-big')}</div>${rev?`<div class="card hl"><p>${esc(d.kisaAnlam)}</p><small>Eşanlamlı ifadeler de doğru sayılabilir.</small></div><div class="rate"><button data-act="r0">Hatırlamadım</button><button data-act="r1">Zor hatırladım</button><button data-act="r2" class="primary">Doğru hatırladım</button><button data-act="r3">Çok iyi biliyorum</button></div>`:`<button class="primary" data-act="show">Cevabı göster</button>`}`,
+        {show(){rev=true;s()},r0:()=>next(false,{r:0}),r1:()=>next(false,{r:1}),r2:()=>next(true,{r:2}),r3:()=>next(true,{r:3})})})()
+    }else if(q.t==='order'){
+      const sh=shuffle(q.ids.slice());let tries=0;while(tries++<9&&sh.every((x,j)=>x===q.ids[j]))sh.sort(()=>Math.random()-.5);
+      const picked=[];
+      function o2(){view(`${head()}<div class="card"><p>Bu ardışık isimleri <strong>doğru sıraya</strong> diz (ilk sıradakine önce dokun):</p><div class="pick" aria-label="Seçilen sıra">${picked.map(x=>`<span class="badge">${picked.indexOf(x)+1}. ${esc(byId(x).isim)}</span>`).join('')||'<span class="muted">Henüz seçmedin</span>'}</div><div class="chips">${sh.map(x=>`<button class="chip" data-act="pk" data-k="${x}" ${picked.includes(x)?'disabled':''}>${esc(byId(x).isim)}</button>`).join('')}</div><div class="row"><button data-act="undo" ${picked.length?'':'disabled'}>Geri al</button><button class="primary" data-act="chk" ${picked.length===sh.length?'':'disabled'}>Kontrol et</button></div></div><div id="fbk"></div>`,
+        {pk(b){picked.push(+b.dataset.k);o2()},undo(){picked.pop();o2()},chk(){const ok=picked.every((x,j)=>x===q.ids[j]);$$('button',app).forEach(b=>b.disabled=true);
+          $('#fbk').innerHTML=fb(ok,ok?'':`Doğru sıra: ${q.ids.map(x=>pos(x)+' '+esc(byId(x).isim)).join(' → ')}`);acts.cont=()=>next(ok,{picked:picked.slice()});$('[data-act=cont]').disabled=false;$('[data-act=cont]').focus()}})}
+      o2()}
+  }
+  draw()}
+
+// Sınav sonuçlarını kayda geçir (ders dışı sınavlar)
+function applyResults(rs){
+  for(const r of rs){const q=r.q;
+    if(q.t==='self')rate(q.tid,r.r)
+    else if(q.t==='order'){q.ids.forEach((id,j)=>{if(r.ok)return;if(r.picked&&r.picked[j]!==id&&id<=S.learned)rate(id,0)})}
+    else rate(q.tid,r.ok?2:0)}
+  save()}
+function summary(rs,title,back){
+  const tot=rs.length,ok=rs.filter(r=>r.ok).length,bad=rs.filter(r=>!r.ok);
+  const lbl=r=>r.q.t==='order'?`Sıralama (${pos(r.q.ids[0])}–${pos(r.q.ids[r.q.ids.length-1])})`:`${pos(r.q.tid)} · ${esc(byId(r.q.tid).isim)}`;
+  view(`<h1>${esc(title)}</h1><div class="card"><div class="big">${ok} / ${tot}</div><p>${ok===tot?'Hepsi doğru. Allah razı olsun.':'Yanlışlar tekrar listene eklendi; öğrendiklerin silinmedi.'}</p></div>${bad.length?`<div class="card"><h3>Üzerinde çalışılacaklar</h3><ul class="plain">${bad.map(r=>`<li>${lbl(r)}</li>`).join('')}</ul></div>`:''}<div class="row"><a class="btn primary" href="#/review">Tekrar listesi</a><button data-act="again">Yeniden</button><a class="btn" href="#/">Ana sayfa</a></div>`,{again:back})}
+
+/* ---------- Ekranlar ---------- */
+function home(){
+  touch('');const L=S.learned,due=dueIds().length,hard=hardIds().length,daily=S.settings.daily;
+  const a=L+1,b=Math.min(N,L+daily),group=L>=N?[]:Array.from({length:b-a+1},(_,i)=>a+i);
+  const cp=S.checkpoint;
+  view(`<h1>Esmâ Rehberim</h1><p class="muted">99 İsmi Anlayarak Öğren</p>
+  <section class="card"><div class="big" id="prog">${L} / ${N}</div><p style="margin:0">%${pct()} öğrenildi (sıralı, sınavla doğrulanmış)</p>${progressBar(L,N,'Genel ilerleme')}
+  <p style="margin:0">Sıradaki isim: <strong>${L>=N?'Tüm isimler tamamlandı':byId(L+1).isim}</strong></p></section>
+  <div class="row">${ytBtn()}</div>
+  ${cp?`<section class="card warn"><h2>Kontrol zamanı: 1–${cp.upto}</h2><p>${cp.legacy?'Önceki sürümden gelen sayaç yalnızca onay sayılır. Doğrulamak için 1–'+cp.upto+' arasını sırayla hatırla.':'Yeni isimlere geçmeden önce 1–'+cp.upto+' arasında sıralı kontrol yap.'}</p><a class="btn primary" href="#/learn">Kontrolü başlat</a></section>`
+  :L>=N?`<section class="card hl"><h2>99 isim tamamlandı</h2><p>Tekrar ve sınav devam eder; ilerleme 99'u aşmaz.</p><a class="btn primary" href="#/review">Tekrara git</a></section>`
+  :`<section class="card hl"><h2>Bugünün dersi</h2><p>${group.map(id=>`<strong>${pos(id)}</strong> ${esc(byId(id).isim)}`).join(' · ')}</p><p class="muted" style="margin:0">${todayDone()?'Bugünkü ders tamamlandı. İstersen bir ders daha yapabilirsin.':`Günlük hedef: ${daily} isim. Yaklaşık 15 dk: tekrar, yeni isimler, aktif hatırlama, mini sınav.`}</p><div class="row"><a class="btn primary" href="#/learn">${todayDone()?'Bir ders daha':'Derse başla'}</a></div></section>`}
+  <section class="card"><h2>Tekrar</h2><p><strong>${due}</strong> isim tekrar zamanını bekliyor${hard?`, <strong>${hard}</strong> zor isim var`:''}.</p><div class="row"><a class="btn ${due?'primary':''}" href="#/review">Tekrara git</a>${S.lastStudy&&S.lastStudy.route&&S.lastStudy.route!==''?`<a class="btn" href="#/${S.lastStudy.route}">Son çalışmaya dön</a>`:''}</div></section>
+  <section class="card"><small>İsimlerin sırası yaygın bir tertiptir; dinen zorunlu tek tertip olduğu iddia edilmez. Kısa anlamlar bütün manaları kapsamaz. Transliterasyon doğru Arapça telaffuzun yerine geçmez. Ses kaydı bulunmamaktadır; dinleme için YouTube bağlantısı arama sonuçlarını açar.</small></section>`);
+  if(!persist)$('#prog').insertAdjacentHTML('afterend','<p class="warn card">Tarayıcı kaydı kullanılamıyor; ilerleme yalnızca bu oturumda tutulur.</p>')}
+
+function list(){
+  touch('list');let q='';
+  const open=new Set(),meaning=new Set();
+  function items(){const t=norm(q);return D.filter(d=>!t||norm(d.isim+' '+d.kisaAnlam+' '+d.id).includes(t)||d.arapca.includes(q.trim()))}
+  function draw(keep){
+    view(`<h1>99 İsim</h1><p class="muted">Sabit sıra. Ayrıntıyı açmak öğrenildi sayılmaz.</p><label class="sr" for="q">Ara</label><input id="q" type="search" placeholder="İsim, anlam veya numara ara" value="${esc(q)}"><div id="l">${items().map(d=>{const hide=S.settings.hide&&!meaning.has(d.id);
+      return `<article class="card" id="n${d.id}"><div class="item"><span class="num">${pos(d.id)}</span><div class="names"><h2>${esc(d.isim)}</h2>${hide?`<button class="tog" data-act="mn" data-k="${d.id}">Anlamı göster</button>`:`<p class="muted" style="margin:0">${esc(d.kisaAnlam)}</p>`}</div>${arabic(d.arapca)}</div><div style="margin-top:4px">${badge(d.id)}</div>
+      <button class="tog" data-act="dt" data-k="${d.id}" aria-expanded="${open.has(d.id)}" aria-controls="d${d.id}">${open.has(d.id)?'Ayrıntılı anlamı gizle':'Ayrıntılı anlamı göster'}</button><div class="detail" id="d${d.id}" ${open.has(d.id)?'':'hidden'}><p>${esc(d.ayrintiliAnlam)}</p><small>${NOTE}</small></div></article>`}).join('')||'<p>Sonuç yok.</p>'}</div>`,
+      {dt(b){const k=+b.dataset.k;open.has(k)?open.delete(k):open.add(k);const o=open.has(k);b.setAttribute('aria-expanded',o);b.textContent=o?'Ayrıntılı anlamı gizle':'Ayrıntılı anlamı göster';$('#d'+k).hidden=!o},
+       mn(b){meaning.add(+b.dataset.k);draw(1);}});
+    const inp=$('#q');inp.addEventListener('input',()=>{q=inp.value;const pos=inp.selectionStart;draw(1);const n=$('#q');n.focus();n.setSelectionRange(pos,pos)});}
+  draw()}
+
+function learn(){
+  if(S.checkpoint)return checkpoint();
+  if(S.learned>=N){return view(`<h1>Öğren</h1><div class="card"><p>99 isim tamamlandı. Yeni isim yok; tekrar ve sınavla pekiştir.</p><div class="row"><a class="btn primary" href="#/review">Tekrar</a><a class="btn" href="#/quiz">Sınav</a></div></div>`)}
+  touch('learn');
+  const L=S.learned,a=L+1,b=Math.min(N,L+S.settings.daily),group=Array.from({length:b-a+1},(_,i)=>a+i);
+  const tail=Array.from({length:Math.min(6,L)},(_,i)=>L-Math.min(6,L)+1+i);
+  const due=dueIds().filter(x=>!tail.includes(x)).slice(0,20);
+  view(`<h1>Bugünün dersi</h1><div class="card hl"><p>Yeni isimler:</p><ul class="plain">${group.map(id=>`<li><strong>${pos(id)}</strong> ${esc(byId(id).isim)}</li>`).join('')}</ul>
+  <p class="muted">Adımlar: ${due.length?`Geçmiş tekrar (${due.length}) → `:''}${tail.length?'Zincir tekrar → ':''}Yeni isim kartları → Blok sınavı. Blok sınavını geçmeden sonraki isimler açılmaz.</p>${todayDone()?'<p class="muted">Bugün zaten bir ders tamamladın; yeni ders isteğe bağlıdır. Zorlanıyorsan günlük hedefi Ayarlar’dan azalt.</p>':''}
+  <button class="primary" data-act="go" style="width:100%">Dersi başlat</button></div><div class="row">${ytBtn()}</div>`,
+  {go(){
+    const step3=()=>cards(group,()=>block());
+    const step2=()=>tail.length?recall(tail,{mode:'next',title:'Zincir tekrar',onDone:step3}):step3();
+    const step1=()=>due.length?recall(due,{mode:'name',title:'Geçmiş tekrar',onDone:step2}):step2();
+    step1()}});
+  function block(){
+    const qs=[];
+    if(a>1)qs.push(qNext(a));
+    group.forEach(id=>qs.push(qN2M(id)));group.forEach(id=>qs.push(qM2N(id)));
+    if(group.length>1)qs.push(qOrder(a,b));
+    runQuiz(qs,{title:'Blok sınavı',onDone:rs=>{
+      const mc=rs.filter(r=>r.q.t==='mc'),ord=rs.find(r=>r.q.t==='order');
+      const acc=mc.filter(r=>r.ok).length/mc.length,pass=acc>=0.8&&(!ord||ord.ok);
+      rs.forEach(r=>{if(!r.ok){if(r.q.tid)nm(r.q.tid).hard=true;if(r.q.tid&&r.q.tid<=L)rate(r.q.tid,0)}});
+      S.quiz.asked+=mc.length;S.quiz.correct+=mc.filter(r=>r.ok).length;
+      if(pass){const prev=S.learned,now=Date.now();group.forEach(id=>schedule(id,now));S.learned=b;S.lessons++;const d=ymd(now);if(!S.lessonDates.includes(d))S.lessonDates.push(d);afterAdvance(prev);save();
+        view(`<h1>Ders tamamlandı</h1><div class="card hl"><div class="big">${S.learned} / ${N}</div><p>${group.map(id=>esc(byId(id).isim)).join(', ')} öğrenildi. Doğru: ${mc.filter(r=>r.ok).length}/${mc.length}${ord?', sıralama doğru':''}.</p><p class="muted">İlk tekrar yaklaşık 10 dakika sonra; sonra 1, 3, 7, 14, 30 gün.</p></div>${S.checkpoint?`<div class="card warn"><p>Kontrol zamanı: 1–${S.checkpoint.upto} arasını sırayla hatırlamadan yeni isimler açılmaz.</p></div>`:''}<div class="row"><a class="btn primary" href="#/${S.checkpoint?'learn':'review'}">${S.checkpoint?'Kontrolü başlat':'Tekrara git'}</a><a class="btn" href="#/">Ana sayfa</a></div>`);live('Ders tamamlandı')}
+      else{save();view(`<h1>Blok sınavı geçilmedi</h1><div class="card warn"><div class="big">${mc.filter(r=>r.ok).length} / ${mc.length}</div><p>${ord&&!ord.ok?'Sıralama yanlış. ':''}Geçmek için anlam sorularının en az %80'i ve sıralama doğru olmalı. Önceki ilerlemen korundu; sonraki isimler açılmadı.</p><ul class="plain">${rs.filter(r=>!r.ok).map(r=>`<li>${r.q.t==='order'?'Sıralama':pos(r.q.tid)+' · '+esc(byId(r.q.tid).isim)}</li>`).join('')}</ul></div><div class="row"><button class="primary" data-act="rt">Sınavı yeniden dene</button><button data-act="cd">Kartlara dön</button></div>`,{rt:block,cd:()=>cards(group,block)})}
+    }})}
+}
+
+function checkpoint(){
+  touch('learn');const C=S.checkpoint.upto,leg=S.checkpoint.legacy,maxMiss=Math.floor(C/10);
+  view(`<h1>Kontrol: 1–${C}</h1><div class="card warn"><p>${leg?'Önceki sürümden aktarılan sayaç yalnızca senin onayındır; sınav başarısı sayılmaz. ':''}1'den ${C}'e kadar isimleri sırayla hatırla. Her adımda önceki ismi görürsün, sıradakini ve anlamını hatırlarsın.</p><p class="muted">Geçmek için “Hatırlamadım” sayısı en fazla ${maxMiss} olmalı (${C} isimde %10).</p><button class="primary" data-act="go" style="width:100%">Kontrolü başlat</button></div>`,
+  {go(){recall(Array.from({length:C},(_,i)=>i+1),{mode:'next',title:`Kontrol 1–${C}`,retry:false,onDone:res=>{
+    const missed=Object.keys(res).filter(k=>res[k]===0).map(Number),pass=missed.length<=maxMiss;
+    missed.forEach(id=>{nm(id).hard=true});
+    if(pass){const now=Date.now(),prev=S.learned;if(leg||C>S.learned){for(let i=1;i<=C;i++){const n=nm(i);if(!n.due)schedule(i,now)}S.learned=Math.max(S.learned,C)}
+      S.checkpoint=null;if(S.learned>=N){S.done=true}save();
+      view(`<h1>Kontrol geçildi</h1><div class="card hl"><p>1–${C} sıralı kontrol başarılı. ${missed.length?'Unuttukların tekrar listende.':''}</p></div><div class="row"><a class="btn primary" href="#/${S.learned>=N?'review':'learn'}">${S.learned>=N?'Tekrar':'Derse devam'}</a><a class="btn" href="#/">Ana sayfa</a></div>`)}
+    else{let pre=0;if(leg){while(pre<C&&!missed.includes(pre+1))pre++;for(let i=1;i<=pre;i++)schedule(i);S.learned=Math.max(S.learned,pre);S.checkpoint=null}save();
+      view(`<h1>Kontrol geçilmedi</h1><div class="card warn"><p>${missed.length} isim hatırlanamadı: ${missed.slice(0,12).map(id=>esc(byId(id).isim)).join(', ')}${missed.length>12?'…':''}. Öğrendiklerin silinmedi.</p>${leg?`<p>Kesintisiz doğru hatırlanan ilk ${pre} isim öğrenildi sayıldı; oradan devam edebilirsin.</p>`:'<p>Yanlışlar tekrar listende. Çalışıp kontrolü yeniden dene.</p>'}</div><div class="row"><a class="btn primary" href="#/review">Tekrar</a><a class="btn" href="#/learn">${leg?'Derse devam':'Yeniden dene'}</a></div>`)}
+  }})}})}
+
+function review(){
+  touch('review');const due=dueIds(),hard=hardIds(),now=Date.now();
+  let nxt=0;for(let i=1;i<=S.learned;i++){const n=S.names[i];if(n&&n.due>now&&(!nxt||n.due<nxt))nxt=n.due}
+  const run=(ids,title)=>recall(ids.slice(0,20),{mode:'name',title,onDone:()=>{touch('review');review()}});
+  view(`<h1>Tekrar</h1>${S.learned?'':'<div class="card"><p>Henüz öğrenilmiş isim yok. Önce <a href="#/learn">ilk dersi</a> tamamla.</p></div>'}
+  <div class="card ${due.length?'hl':''}"><h2>Zamanı gelen: ${due.length}</h2>${due.length?`<p class="muted">Numara sırasıyla; bir oturumda en fazla 20 isim.</p><ul class="plain">${due.slice(0,20).map(id=>`<li>${pos(id)} · ${esc(byId(id).isim)}</li>`).join('')}</ul>${due.length>20?`<small>…ve ${due.length-20} isim daha (sonraki oturumda).</small>`:''}<button class="primary" data-act="do" style="width:100%">Tekrara başla</button>`:`<p>Şu an tekrar zamanı gelen isim yok.${nxt?` Sıradaki tekrar: ${fmt(nxt)}.`:''}</p>`}</div>
+  <div class="card"><h2>Zor isimler: ${hard.length}</h2>${hard.length?`<ul class="plain">${hard.slice(0,30).map(id=>`<li>${pos(id)} · ${esc(byId(id).isim)}</li>`).join('')}</ul><button data-act="dh" style="width:100%">Zor isimleri çalış</button>`:'<p>Zor işaretli isim yok.</p>'}</div>`,
+  {do:()=>run(due,'Tekrar'),dh:()=>run(hard,'Zor isimler')})}
+
+function quiz(){
+  touch('quiz');const L=S.learned;
+  const modes=[['next','Sonraki ismi bul',2],['prev','Önceki ismi bul',2],['n2m','İsim → anlam',1],['m2n','Anlam → isim',1],['type','Boş bırakılan ismi yaz',1],['self','Serbest anlam (öz değerlendirme)',1],['order','Ardışık grubu sıraya diz',2],['full','Baştan sona sıralı hatırlama',1]];
+  view(`<h1>Sınav</h1>${L?`<p class="muted">Sorular yalnızca öğrenilen ${L} isimden gelir; hedef isimler ilerleyiş sırasıyla sorulur, şıklar karışır.</p>`:'<div class="card warn"><p>Önce ilk dersi tamamla; sınav öğrenilen isimlerle yapılır.</p></div>'}<div class="opts">${modes.map(m=>`<button data-act="m" data-m="${m[0]}" ${L>=m[2]?'':'disabled'}>${m[1]}${L>=m[2]?'':' (en az '+m[2]+' isim gerekir)'}</button>`).join('')}</div>`,
+  {m(b){startQuiz(b.dataset.m,modes.find(x=>x[0]===b.dataset.m)[1])}});
+}
+function pickTargets(lo,count){
+  const now=Date.now(),ids=[];for(let i=lo;i<=S.learned;i++)ids.push(i);
+  const sc=id=>{const n=S.names[id]||{};return (n.hard?0:2)+((!n.due||n.due<=now)?0:1)+Math.random()};
+  return ids.sort((a,b)=>sc(a)-sc(b)).slice(0,count).sort((a,b)=>a-b)}
+function startQuiz(mode,title){
+  const L=S.learned,go=()=>{
+    if(mode==='full')return recall(Array.from({length:L},(_,i)=>i+1),{mode:'next',title,retry:false,onDone:()=>{touch('quiz');view(`<h1>Tamamlandı</h1><div class="card"><p>Sıralı hatırlama bitti. Yanlışlar tekrar listende.</p></div><div class="row"><a class="btn primary" href="#/review">Tekrar</a><a class="btn" href="#/quiz">Sınav</a></div>`)}});
+    let qs;
+    if(mode==='order'){const sz=Math.min(5,L),cnt=Math.min(3,Math.floor(L/sz)||1),starts=[];for(let i=0;i<cnt;i++)starts.push(Math.floor(Math.random()*(L-sz+1))+1);qs=[...new Set(starts)].sort((a,b)=>a-b).map(s=>qOrder(s,s+sz-1))}
+    else if(mode==='next')qs=pickTargets(2,10).map(qNext);
+    else if(mode==='prev')qs=pickTargets(1,10).filter(x=>x<L).map(qPrev);
+    else qs=pickTargets(1,10).map({n2m:qN2M,m2n:qM2N,type:qType,self:qSelf}[mode]);
+    if(!qs.length)qs=pickTargets(1,10).map(qN2M);
+    runQuiz(qs,{title,onDone:rs=>{applyResults(rs);touch('quiz');summary(rs,title+' – sonuç',go)}})};
+  go()}
+
+function stats(){
+  touch('stats');const L=S.learned;let seen=0,solid=0,hard=hardIds().length;
+  for(let i=1;i<=N;i++){const n=S.names[i];if(n&&n.seen&&i>L)seen++;if(i<=L){if(status(i)==='pekişti')solid++}}
+  const q=S.quiz,last=S.lastStudy&&S.lastStudy.at;
+  view(`<h1>İstatistik</h1><div class="grid">
+  <div class="stat"><b>${L} / ${N}</b>Öğrenilen ardışık isim</div><div class="stat"><b>${solid}</b>Pekişen (kalıcı) isim</div><div class="stat"><b>${seen}</b>Okundu (henüz öğrenilmedi)</div>
+  <div class="stat"><b>${S.lessons}</b>Tamamlanan ders</div><div class="stat"><b>${dueIds().length}</b>Tekrar zamanı gelen</div><div class="stat"><b>${hard}</b>Zor / tekrar gerektiren</div>
+  <div class="stat"><b>${q.asked>=10?'%'+Math.round(100*q.correct/q.asked):'—'}</b>Doğru cevap oranı${q.asked>=10?` (${q.correct}/${q.asked})`:' (en az 10 cevap gerekir)'}</div><div class="stat"><b style="font-size:16px">${fmt(last)}</b>Son çalışma</div></div>
+  <div class="card"><h2>Durumlar</h2><p><strong>Okundu:</strong> Öğren ekranında kart olarak görüldü (listede açmak sayılmaz). <strong>Öğrenildi:</strong> sırayla, blok sınavını geçerek tamamlandı. <strong>Pekişti:</strong> en az 3 farklı günde doğru hatırlandı ve en az 7 günlük aralıkta başarılı tekrar yapıldı. Bu eşikler ürün varsayımıdır.</p></div>
+  <div class="card"><h2>99 isim</h2><div class="cells">${Array.from({length:N},(_,i)=>{const s=status(i+1);return `<div class="cell s-${slug(s).replace(/ /g,'-')}" title="${esc(byId(i+1).isim)}: ${s}" aria-label="${i+1}. ${esc(byId(i+1).isim)}: ${s}">${i+1}</div>`}).join('')}</div></div>`)}
+
+function download(name,text){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:'application/json'}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}
+function importText(t){
+  let x;try{x=JSON.parse(t)}catch(e){
+    const n=parseInt(t,10);if(/^\s*\d+\s*$/.test(t)&&n>=1&&n<=N){S=sanitize(S);legacyImport(n);save();return 'Sayaç '+n+' önceki onay olarak aktarıldı; doğrulama kontrolü gerekir.'}
+    throw new Error('Geçerli bir yedek veya sayı değil.')}
+  if(typeof x==='number'||(x&&typeof x==='object'&&x.v===undefined&&x.legacy)){const n=typeof x==='number'?x:x.legacy;if(!(n>=1&&n<=N))throw new Error('Sayaç 1–99 olmalı.');legacyImport(n);save();return 'Sayaç '+n+' önceki onay olarak aktarıldı; doğrulama kontrolü gerekir.'}
+  if(!x||x.v!==2||typeof x!=='object')throw new Error('Desteklenmeyen yedek sürümü.');
+  S=sanitize(x);save();applyTheme();return 'Yedek yüklendi: '+S.learned+' / '+N+' isim.'}
+
+function settings(){
+  touch('settings');const s=S.settings;
+  view(`<h1>Ayarlar</h1>
+  <div class="card"><h2>Günlük hedef</h2><div class="row" role="radiogroup" aria-label="Günlük yeni isim sayısı">${[2,3,5,10].map(n=>`<button data-act="d" data-v="${n}" role="radio" aria-checked="${s.daily===n}" class="${s.daily===n?'primary':''}">${n} isim</button>`).join('')}</div><small>Varsayılan 3 (yaklaşık 6 haftada 99). Zorlanıyorsan azalt. Takvim hedeftir, garanti değil.</small></div>
+  <div class="card"><h2>Tema</h2><div class="row" role="radiogroup" aria-label="Tema">${[['system','Sistem'],['light','Açık'],['dark','Koyu']].map(t=>`<button data-act="t" data-v="${t[0]}" role="radio" aria-checked="${s.theme===t[0]}" class="${s.theme===t[0]?'primary':''}">${t[1]}</button>`).join('')}</div></div>
+  <div class="card"><h2>Ezber modu</h2><p class="muted">Açıkken kısa anlamlar gizlenir, dokununca görünür.</p><button data-act="h" role="switch" aria-checked="${s.hide}" class="${s.hide?'primary':''}">${s.hide?'Anlamlar gizli (açık)':'Anlamlar görünür (kapalı)'}</button></div>
+  <div class="card"><h2>İlerlemeyi yedekle / aktar</h2><p class="muted">Veriler yalnızca bu tarayıcıda durur. Cihaz değiştirirsen yedeği dışa aktarıp diğer cihazda içe aktar. Önceki sürümün “esma-rehberim-sirali-v1” sayacı varsa otomatik; farklı adresten geliyorsan sadece sayıyı (ör. 24) yapıştır — bu yalnızca onay sayılır, kontrol sınavı gerekir.</p>
+  <div class="row"><button data-act="ex">Dışa aktar (JSON indir)</button><button data-act="cp">Panoya kopyala</button></div>
+  <label for="imp">İçe aktarılacak JSON veya eski sayaç</label><textarea id="imp" rows="4" spellcheck="false"></textarea><div class="row"><button data-act="im" class="primary">İçe aktar</button><label class="btn" style="margin:0">Dosyadan seç<input id="file" type="file" accept="application/json,.json" class="sr"></label></div><p id="msg" role="status"></p></div>
+  <div class="card"><h2>Sıfırla</h2><button data-act="rs" style="color:var(--bad);border-color:var(--bad)">Tüm ilerlemeyi sıfırla</button></div>
+  <div class="card"><h2>Hatırlatma ve eşitleme</h2><p class="muted">Bu sürümde hatırlatma bildirimi ve cihazlar arası otomatik eşitleme yoktur (hesap ve sunucu gerektirir); manuel dışa/içe aktarma kullanılabilir. Reklam ve izleme yoktur.</p></div>
+  <div class="card"><h2>Hakkında ve kaynaklar</h2><p class="muted">${NOTE} Bu ürün başlangıç içeriğini kullanır; ayet, hadis, meal veya ses kaydı içermez. 1–99 sırası yaygın bir tertiptir. YouTube bağlantısı bir arama sonucudur, tek bir kayıt değildir ve internet gerektirir.</p></div>`,
+  {d(b){S.settings.daily=+b.dataset.v;save();settings()},t(b){S.settings.theme=b.dataset.v;applyTheme();save();settings()},h(){S.settings.hide=!S.settings.hide;save();settings()},
+   ex(){download('esma-rehberim-yedek-'+ymd(Date.now())+'.json',JSON.stringify(S,null,1))},
+   cp(){const t=JSON.stringify(S);(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>msg('Panoya kopyalandı.'),()=>{$('#imp').value=t;$('#imp').select();msg('Kopyalama izni yok; metin kutuya yazıldı, elle kopyalayabilirsin.')})},
+   im(){try{msg(importText($('#imp').value),1)}catch(e){msg(e.message,0,1)}},
+   rs(){if(confirm('Tüm öğrenme ilerlemesi silinecek. Emin misin?')){S=def();save();applyTheme();settings();msg('İlerleme sıfırlandı.')}}});
+  const msg=(t,ok,bad)=>{const m=$('#msg');if(m){m.textContent=t;m.style.color=bad?'var(--bad)':''}};
+  $('#file').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;if(f.size>2e6)return msg('Dosya çok büyük.',0,1);f.text().then(t=>{try{msg(importText(t))}catch(x){msg(x.message,0,1)}})})}
+
+/* ---------- Yönlendirme ---------- */
+const routes={'':home,learn,list,review,quiz,stats,settings};
+function route(){const h=(location.hash.replace(/^#\/?/,'')||'').split('/')[0];const f=routes[h]||home;
+  $$('#nav a').forEach(a=>a.dataset.r===(routes[h]?h:'')?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
+  f();window.scrollTo(0,0)}
+load();applyTheme();window.addEventListener('hashchange',route);route();
+window.__esma={get S(){return S},rate,load:()=>load()};
+if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+})();
