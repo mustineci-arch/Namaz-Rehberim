@@ -82,7 +82,7 @@ async function learnLesson(page,good=true){
   await page.evaluate(()=>{localStorage.clear();localStorage.setItem('esma-rehberim-sirali-v1','7')});await page.goto(URL);await page.reload();
   t('6f eski sayaç: öğrenildi sayılmıyor, kontrol bekliyor',await page.evaluate(()=>window.__esma.S.learned===0&&window.__esma.S.checkpoint&&window.__esma.S.checkpoint.upto===7));
   // 7
-  await page.goto(URL);t('7 YouTube tam URL, yeni sekme',await page.getAttribute('a.yt','href')==='https://www.youtube.com/results?search_query=Mustafa+%C3%96zcan+G%C3%BCne%C5%9Fdo%C4%9Fdu'&&await page.getAttribute('a.yt','target')==='_blank');
+  await page.goto(URL);t('7 YouTube tam URL, yeni sekme',await page.getAttribute('a.yt','href')==='https://youtu.be/PXEktGtb86I'&&await page.getAttribute('a.yt','target')==='_blank');
   // 8
   let ovf=[];for(const r of ['','learn','list','review','quiz','stats','settings']){await page.goto(URL+'#/'+r);const w=await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth);if(w>0)ovf.push(r+':'+w)}
   t('8a mobilde yatay taşma yok',!ovf.length,ovf.join());
@@ -104,5 +104,22 @@ async function learnLesson(page,good=true){
   // sınav türleri çalışıyor
   let qok=true;for(const m of ['next','prev','n2m','m2n','type','order']){await page.goto(URL+'#/stats');await page.goto(URL+'#/quiz');await page.click(`[data-act=m][data-m=${m}]`);const f=await runUntil(page,true,'h1:has-text("sonuç")');qok=qok&&f;if(!f)console.log('quiz mod başarısız',m)}
   t('S sınav modları sonuna kadar çalışıyor',qok);
+  // kartlar
+  await page.evaluate(()=>{const S=window.__esma.S;S.learned=6;for(let i=1;i<=6;i++)S.names[i]=Object.assign(S.names[i]||{level:0,ok:0,lapses:0,gap:0,days:[]},{seen:true,due:Date.now()+9e8});localStorage.setItem('esma-rehberim-v2',JSON.stringify(S))});
+  await page.goto(URL+'#/stats');await page.reload();await page.goto(URL+'#/cards');await page.click('[data-act=fl]');
+  let nk=0;for(let g=0;g<30;g++){if(await page.locator('h1:has-text("Kartlar bitti")').count())break;await page.click('#fc');await page.click(g===0?'[data-act=no]':'[data-act=yes]');nk++}
+  t('K1 karteikarten: bitiyor, yanlış kart tekrar geliyor',nk===7&&await page.evaluate(()=>window.__esma.S.names[1].hard===true),String(nk));
+  await page.goto(URL+'#/stats');await page.goto(URL+'#/cards');await page.click('[data-act=mt]');
+  const lefts=await page.locator('[data-act=l]').count();
+  const wrongId=await page.evaluate(()=>0);
+  for(let r=0;r<1;r++){const ids=await page.locator('[data-act=l]').evaluateAll(b=>b.map(x=>+x.dataset.k));
+    // önce bir yanlış deneme
+    await page.click(`[data-act=l][data-k="${ids[0]}"]`);await page.click(`[data-act=r][data-k="${ids[1]}"]`);await page.waitForTimeout(900);
+    for(const id of ids){await page.click(`[data-act=l][data-k="${id}"]`);await page.click(`[data-act=r][data-k="${id}"]`)}}
+  t('K2 eşleştirme tamamlanıyor',lefts===5&&await page.locator('h1:has-text("Eşleştirme")').count()&&/4 \/ 5/.test(await page.textContent('#app')),await page.textContent('#app'));
+  await page.goto(URL+'#/stats');await page.goto(URL+'#/follow');
+  t('F1 takip sayfası: 99 isim sırayla, yatay taşma yok',await page.locator('.fc').count()===99&&(await page.locator('.fc .fn').allTextContents()).map(Number).every((n,i)=>n===i+1)&&await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  await page.click('.fc[data-k="40"]');t('F2 işaretleme',await page.locator('.fc.on').count()===1);
+  const pdf=await page.request.get(URL+'esma-99-isim.pdf');t('F3 PDF erişilebilir',pdf.ok()&&(await pdf.body()).slice(0,4).toString()==='%PDF');
   t('E konsol hatası yok',!errs.length,errs.join(' | '));
   console.log(`\n${pass} geçti, ${fail} kaldı`);await b.close();process.exit(fail?1:0)})();
