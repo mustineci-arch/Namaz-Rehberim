@@ -405,11 +405,11 @@ function match(rounds,errs){
 /* ---------- Dinlerken takip çizelgesi ---------- */
 function follow(){
   touch('follow');
-  let cols=+(sessionStorage.getItem('esma-cols')||3),mean=false,mark=+(sessionStorage.getItem('esma-mark')||0);
+  let cols=+(sessionStorage.getItem('esma-cols')||2),mean=false,mark=+(sessionStorage.getItem('esma-mark')||0);
   function draw(){
     view(`<h1>99 İsim · Takip</h1><p class="muted" style="margin:0 0 8px">Dinlerken gözle takip et. Bir isme dokunursan yerini işaretler.</p>
     <div class="row fol-tools">${ytBtn()}<button data-act="pdf">📄 PDF kaydet / paylaş</button></div><p id="pmsg" class="muted" role="status" style="margin:0 0 8px"></p>
-    <div class="row" role="group" aria-label="Görünüm"><button data-act="c" data-v="2" aria-pressed="${cols===2}" class="${cols===2?'primary':''}">2 sütun</button><button data-act="c" data-v="3" aria-pressed="${cols===3}" class="${cols===3?'primary':''}">3 sütun</button><button data-act="m" aria-pressed="${mean}" class="${mean?'primary':''}">Anlamlar ${mean?'açık':'kapalı'}</button></div>
+    <div class="row" role="group" aria-label="Görünüm"><button data-act="c" data-v="1" aria-pressed="${cols===1}" class="${cols===1?'primary':''}">1 sütun</button><button data-act="c" data-v="2" aria-pressed="${cols===2}" class="${cols===2?'primary':''}">2 sütun</button><button data-act="c" data-v="3" aria-pressed="${cols===3}" class="${cols===3?'primary':''}">3 sütun</button><button data-act="m" aria-pressed="${mean}" class="${mean?'primary':''}">Anlamlar ${mean?'açık':'kapalı'}</button></div>
     <div class="fgrid c${cols}">${D.map(d=>`<button class="fc ${mark===d.id?'on':''}" data-act="k" data-k="${d.id}" aria-pressed="${mark===d.id}" aria-label="${d.id}. ${esc(d.isim)}"><span class="fn">${d.id}</span><span class="fa" lang="ar" dir="rtl">${esc(d.arapca)}</span><span class="ft">${esc(d.isim)}</span>${mean?`<span class="fm">${esc(d.kisaAnlam)}</span>`:''}</button>`).join('')}</div>`,
     {pdf(){
        const standalone=navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;

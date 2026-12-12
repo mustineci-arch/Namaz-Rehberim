@@ -86,3 +86,10 @@ body.sync-mode{padding-bottom:0}body.sync-mode .top,body.sync-mode nav{display:n
 .sy-ar{font-family:"Noto Naskh Arabic","Amiri",serif;font-size:clamp(64px,24vw,150px);line-height:1.4;color:var(--accent)}
 .sy-tr{font-size:clamp(28px,9vw,48px);font-weight:700}.sy-m{font-size:clamp(17px,4.6vw,24px);margin:4px 0;color:var(--ink)}.sy-hint,.sy-ctx{color:var(--muted);margin:0;font-size:15px}
 .sy-ctl{display:flex;flex-direction:column;gap:6px}.sy-mark{min-height:72px;font-size:20px;width:100%}.sy-done{text-align:center}
+/* takip: daha büyük okunur yazı */
+.fgrid.c1{grid-template-columns:1fr}
+.fgrid .fc{min-height:96px;padding:6px 8px 10px}
+.fgrid.c1 .fc{min-height:150px}.fgrid.c1 .fa{font-size:clamp(64px,22vw,110px)}.fgrid.c1 .ft{font-size:clamp(24px,7vw,34px)}.fgrid.c1 .fm{font-size:clamp(17px,4.6vw,22px)}.fgrid.c1 .fn{font-size:16px}
+.fgrid.c2 .fa{font-size:clamp(44px,13vw,70px)}.fgrid.c2 .ft{font-size:clamp(16px,4.4vw,22px)}.fgrid.c2 .fm{font-size:clamp(13px,3.6vw,16px)}.fgrid.c2 .fn{font-size:14px}
+.fgrid.c3 .fa{font-size:clamp(32px,9vw,46px)}.fgrid.c3 .ft{font-size:clamp(13px,3.4vw,16px)}.fgrid.c3 .fn{font-size:12px}
+.fol-tools{position:static}
