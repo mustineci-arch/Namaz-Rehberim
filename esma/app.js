@@ -15,11 +15,11 @@ const fmt=t=>t?new Date(t).toLocaleString('tr-TR',{day:'numeric',month:'long',ho
 let S,persist=true,acts={};
 
 /* ---------- Durum ---------- */
-const def=()=>({v:2,settings:{daily:3,theme:'system',hide:false},learned:0,names:{},lessonDates:[],lessons:0,lastStudy:null,checkpoint:null,quiz:{asked:0,correct:0},done:false});
+const def=()=>({v:2,settings:{daily:3,theme:'system',hide:false},learned:0,names:{},lessonDates:[],lessons:0,lastStudy:null,checkpoint:null,quiz:{asked:0,correct:0},done:false,xp:0,log:{}});
 const num=(x,lo,hi,d)=>{x=Number(x);return Number.isFinite(x)?Math.min(hi,Math.max(lo,Math.round(x))):d};
 function sanitize(x){
   const s=def();if(!x||typeof x!=='object')return s;
-  if(x.settings){s.settings.daily=[2,3,5,10].includes(x.settings.daily)?x.settings.daily:3;
+  if(x.settings){s.settings.daily=[2,3,5,10,15,20].includes(x.settings.daily)?x.settings.daily:3;
     s.settings.theme=['system','light','dark'].includes(x.settings.theme)?x.settings.theme:'system';s.settings.hide=!!x.settings.hide}
   s.learned=num(x.learned,0,N,0);
   if(x.names&&typeof x.names==='object')for(const k in x.names){const id=+k;if(!(id>=1&&id<=N))continue;const o=x.names[k]||{};
@@ -32,8 +32,18 @@ function sanitize(x){
   s.lessons=num(x.lessons,0,1e5,0);s.lastStudy=x.lastStudy&&typeof x.lastStudy==='object'?{route:/^[a-z]*$/.test(x.lastStudy.route)?x.lastStudy.route:'',at:+x.lastStudy.at||0}:null;
   if(x.checkpoint&&x.checkpoint.upto>=1&&x.checkpoint.upto<=N)s.checkpoint={upto:num(x.checkpoint.upto,1,N,10),legacy:!!x.checkpoint.legacy};
   if(x.quiz){s.quiz.asked=num(x.quiz.asked,0,1e7,0);s.quiz.correct=Math.min(s.quiz.asked,num(x.quiz.correct,0,1e7,0))}
+  s.xp=num(x.xp,0,1e8,0);
+  if(x.log&&typeof x.log==='object')for(const k in x.log){if(/^\d{4}-\d\d-\d\d$/.test(k)){const l=x.log[k]||{};s.log[k]={n:num(l.n,0,99,0),r:num(l.r,0,1e5,0),xp:num(l.xp,0,1e6,0)}}}
   s.done=!!x.done&&s.learned>=N;return s}
-function save(){try{localStorage.setItem(KEY,JSON.stringify(S));persist=true}catch(e){persist=false}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S));persist=true}catch(e){persist=false}
+  const el=document.getElementById('saved');if(el)el.textContent=persist?'✓ Kaydedildi '+new Date().toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit'}):'⚠ Kaydedilemiyor'}
+const tLog=()=>{const k=ymd(Date.now());return S.log[k]||(S.log[k]={n:0,r:0,xp:0})};
+const addXp=x=>{S.xp+=x;tLog().xp+=x};
+const todayLog=()=>S.log[ymd(Date.now())]||{n:0,r:0,xp:0};
+const hasAct=t=>{const l=S.log[ymd(t)];return !!(l&&(l.n||l.r))};
+function streak(){let n=0,t=Date.now();if(!hasAct(t))t-=DAY;while(hasAct(t)){n++;t-=DAY}return n}
+function bestStreak(){const ks=Object.keys(S.log).filter(k=>S.log[k].n||S.log[k].r).sort();let b=0,c=0,p=0;for(const k of ks){const t=new Date(k+'T12:00:00').getTime();c=p&&Math.round((t-p)/DAY)===1?c+1:1;b=Math.max(b,c);p=t}return b}
+const level=()=>Math.floor(Math.sqrt(S.xp/40))+1;
 function legacyImport(n){n=num(n,1,N,0);if(!n)return false;
   for(let i=1;i<=n;i++){const o=nm(i);o.seen=true;o.legacy=true}
   S.checkpoint={upto:n,legacy:true};return true}
@@ -55,7 +65,7 @@ const slug=s=>s.replace(/ş/g,'s').replace(/ö/g,'o').replace(/î/g,'i').replace
 function rate(id,r,now=Date.now()){
   const n=nm(id);n.seen=true;n.first=n.first||now;n.lastAt=now;
   n.lastRes=['wrong','hard','good','easy'][r];
-  S.quiz.asked++;if(r>=2)S.quiz.correct++;
+  S.quiz.asked++;if(r>=2)S.quiz.correct++;tLog().r++;addXp(r>=2?3:1);
   if(r===0){n.level=Math.max(0,n.level-1);n.lapses++;n.hard=true;n.due=now+DAY}
   else if(r===1){n.hard=true;n.due=Math.min(n.due||Infinity,now+DAY)}
   else if(!n.due||n.due<=now){            // aralık yalnızca tekrar zamanı gelmişse uzar
@@ -190,20 +200,28 @@ function summary(rs,title,back){
   view(`<h1>${esc(title)}</h1><div class="card"><div class="big">${ok} / ${tot}</div><p>${ok===tot?'Hepsi doğru. Allah razı olsun.':'Yanlışlar tekrar listene eklendi; öğrendiklerin silinmedi.'}</p></div>${bad.length?`<div class="card"><h3>Üzerinde çalışılacaklar</h3><ul class="plain">${bad.map(r=>`<li>${lbl(r)}</li>`).join('')}</ul></div>`:''}<div class="row"><a class="btn primary" href="#/review">Tekrar listesi</a><button data-act="again">Yeniden</button><a class="btn" href="#/">Ana sayfa</a></div>`,{again:back})}
 
 /* ---------- Ekranlar ---------- */
+function ring(v,m,label){const r=44,c=2*Math.PI*r,f=Math.min(1,v/m);return `<svg class="ring" viewBox="0 0 100 100" role="img" aria-label="${label}"><circle cx="50" cy="50" r="${r}" class="rb"/><circle cx="50" cy="50" r="${r}" class="rf" stroke-dasharray="${(c*f).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 50 50)"/><text x="50" y="57" text-anchor="middle" class="rt">${v}/${m}</text></svg>`}
+function badges(){const L=S.learned;let solid=0;for(let i=1;i<=L;i++)if(status(i)==='pekişti')solid++;const bs=bestStreak();
+  return [['🌱','İlk ders',S.lessons>=1],['🔟','10 isim',L>=10],['🌿','33 isim',L>=33],['🌳','66 isim',L>=66],['🌙','99 isim',L>=N],['🔥','3 gün seri',bs>=3],['🔥','7 gün seri',bs>=7],['🔥','30 gün seri',bs>=30],['🎯','100 cevap',S.quiz.asked>=100],['💎','İlk pekişen isim',solid>=1]]}
+function pathMap(){const due=new Set(dueIds());return `<div class="cells">${Array.from({length:N},(_,i)=>{const id=i+1,s=status(id),cur=id===S.learned+1&&!S.checkpoint;return `<a class="cell s-${slug(s).replace(/ /g,'-')}${cur?' cur':''}" href="#/list" title="${esc(byId(id).isim)}: ${s}" aria-label="${id}. ${esc(byId(id).isim)}: ${s}${due.has(id)?', tekrar zamanı geldi':''}${cur?', sıradaki':''}">${id}${due.has(id)?'<i class="dot"></i>':''}</a>`}).join('')}</div><p class="legend"><span class="cell s-pekisti">●</span> pekişti <span class="cell s-ogrenildi">●</span> öğrenildi <span class="cell cur">●</span> sıradaki <span class="cell">●</span> kilitli <i class="dot" style="position:static;display:inline-block"></i> tekrar</p>`}
 function home(){
-  touch('');const L=S.learned,due=dueIds().length,hard=hardIds().length,daily=S.settings.daily;
-  const a=L+1,b=Math.min(N,L+daily),group=L>=N?[]:Array.from({length:b-a+1},(_,i)=>a+i);
-  const cp=S.checkpoint;
-  view(`<h1>Esmâ Rehberim</h1><p class="muted">99 İsmi Anlayarak Öğren</p>
-  <section class="card"><div class="big" id="prog">${L} / ${N}</div><p style="margin:0">%${pct()} öğrenildi (sıralı, sınavla doğrulanmış)</p>${progressBar(L,N,'Genel ilerleme')}
-  <p style="margin:0">Sıradaki isim: <strong>${L>=N?'Tüm isimler tamamlandı':byId(L+1).isim}</strong></p></section>
+  touch('');const L=S.learned,due=dueIds().length,hard=hardIds().length,daily=S.settings.daily,td=todayLog();
+  const a=L+1,b=Math.min(N,L+daily),cp=S.checkpoint,st=streak(),goal=daily,met=td.n>=goal;
+  const learnedChips=Array.from({length:L},(_,i)=>`<span class="badge s-${status(i+1)==='pekişti'?'pekisti':'ogrenildi'}">${pos(i+1)} ${esc(byId(i+1).isim)}</span>`).join(' ');
+  const restChips=Array.from({length:N-L},(_,i)=>`<span class="badge">${pos(L+i+1)} ${esc(byId(L+i+1).isim)}</span>`).join(' ');
+  view(`<section class="hero"><div class="hl-txt"><p class="hi">Esmâ Rehberim · 99 İsmi Anlayarak Öğren</p><h1>Bugün ${met?'hedef tamam 🎉':'hedefe doğru'}</h1>
+    <div class="pills"><span class="pill">🔥 ${st} gün seri</span><span class="pill">⭐ ${S.xp} XP · Sv. ${level()}</span></div>
+    <p class="hi" style="margin-top:8px">Bugün ${td.n} yeni isim · ${td.r} tekrar cevabı</p></div>${ring(td.n,goal,'Bugünkü hedef: '+td.n+' / '+goal+' yeni isim')}</section>
+  ${cp?`<section class="card warn"><h2>Kontrol zamanı: 1–${cp.upto}</h2><p>${cp.legacy?'Önceki sürümden gelen sayaç yalnızca onaydır. Doğrulamak için 1–'+cp.upto+' arasını sırayla hatırla.':'Yeni isimlere geçmeden önce 1–'+cp.upto+' arasında sıralı kontrol yap.'}</p><a class="btn primary" href="#/learn">Kontrolü başlat</a></section>`
+  :L>=N?`<section class="card hl"><h2>99 isim tamamlandı 🌙</h2><p>Tekrar ve sınav devam eder; ilerleme 99'u aşmaz.</p><a class="btn primary" href="#/review">Tekrara git</a></section>`
+  :`<section class="card hl"><h2>${met?'Bir ders daha?':'Sıradaki ders'}</h2><p style="margin:0"><strong>${pos(a)}–${pos(b)}</strong> · ${Array.from({length:b-a+1},(_,i)=>esc(byId(a+i).isim)).join(', ')}</p><p class="muted">${met?'Günlük hedefi tamamladın. Günde istediğin kadar ders yapabilirsin; çok hızlı gidersen tekrar yükü artar.':`Hedef: günde ${goal} yeni isim (${goal-td.n} kaldı). İstediğin kadar fazla ders yapabilirsin.`}</p><a class="btn primary" href="#/learn" style="width:100%">${met?'Yeni ders başlat':'Derse başla'}</a></section>`}
+  <div class="grid3"><a class="stat" href="#/stats"><b>${L}</b>Öğrenilen</a><a class="stat ${due?'alert':''}" href="#/review"><b>${due}</b>Tekrar zamanı${hard?` · ${hard} zor`:''}</a><a class="stat" href="#/learn"><b>${N-L}</b>Kalan</a></div>
   <div class="row">${ytBtn()}</div>
-  ${cp?`<section class="card warn"><h2>Kontrol zamanı: 1–${cp.upto}</h2><p>${cp.legacy?'Önceki sürümden gelen sayaç yalnızca onay sayılır. Doğrulamak için 1–'+cp.upto+' arasını sırayla hatırla.':'Yeni isimlere geçmeden önce 1–'+cp.upto+' arasında sıralı kontrol yap.'}</p><a class="btn primary" href="#/learn">Kontrolü başlat</a></section>`
-  :L>=N?`<section class="card hl"><h2>99 isim tamamlandı</h2><p>Tekrar ve sınav devam eder; ilerleme 99'u aşmaz.</p><a class="btn primary" href="#/review">Tekrara git</a></section>`
-  :`<section class="card hl"><h2>Bugünün dersi</h2><p>${group.map(id=>`<strong>${pos(id)}</strong> ${esc(byId(id).isim)}`).join(' · ')}</p><p class="muted" style="margin:0">${todayDone()?'Bugünkü ders tamamlandı. İstersen bir ders daha yapabilirsin.':`Günlük hedef: ${daily} isim. Yaklaşık 15 dk: tekrar, yeni isimler, aktif hatırlama, mini sınav.`}</p><div class="row"><a class="btn primary" href="#/learn">${todayDone()?'Bir ders daha':'Derse başla'}</a></div></section>`}
-  <section class="card"><h2>Tekrar</h2><p><strong>${due}</strong> isim tekrar zamanını bekliyor${hard?`, <strong>${hard}</strong> zor isim var`:''}.</p><div class="row"><a class="btn ${due?'primary':''}" href="#/review">Tekrara git</a>${S.lastStudy&&S.lastStudy.route&&S.lastStudy.route!==''?`<a class="btn" href="#/${S.lastStudy.route}">Son çalışmaya dön</a>`:''}</div></section>
-  <section class="card"><small>İsimlerin sırası yaygın bir tertiptir; dinen zorunlu tek tertip olduğu iddia edilmez. Kısa anlamlar bütün manaları kapsamaz. Transliterasyon doğru Arapça telaffuzun yerine geçmez. Ses kaydı bulunmamaktadır; dinleme için YouTube bağlantısı arama sonuçlarını açar.</small></section>`);
-  if(!persist)$('#prog').insertAdjacentHTML('afterend','<p class="warn card">Tarayıcı kaydı kullanılamıyor; ilerleme yalnızca bu oturumda tutulur.</p>')}
+  <section class="card"><h2>Öğrenme yolu</h2>${progressBar(L,N,'Genel ilerleme')}<p class="muted" style="margin-top:0">%${pct()} · her adım kaydedilir, cihazında saklanır.</p>${pathMap()}</section>
+  <section class="card"><details><summary>Öğrenilenler (${L})</summary><p class="chipsl">${learnedChips||'Henüz yok.'}</p></details><details><summary>Henüz öğrenilmeyenler (${N-L})</summary><p class="chipsl">${restChips||'Hepsi tamam.'}</p></details></section>
+  <section class="card"><h2>Rozetler</h2><div class="badges">${badges().map(x=>`<span class="bdg ${x[2]?'on':''}" title="${x[1]}"><span aria-hidden="true">${x[0]}</span>${x[1]}<span class="sr">${x[2]?' (kazanıldı)':' (kilitli)'}</span></span>`).join('')}</div></section>
+  <section class="card"><small>İsimlerin sırası yaygın bir tertiptir; dinen zorunlu tek tertip olduğu iddia edilmez. Kısa anlamlar bütün manaları kapsamaz. Transliterasyon doğru Arapça telaffuzun yerine geçmez. Ses kaydı yoktur; YouTube bağlantısı arama sonuçlarını açar.</small></section>`);
+  if(!persist)app.insertAdjacentHTML('afterbegin','<p class="warn card">Tarayıcı kaydı kullanılamıyor; ilerleme yalnızca bu oturumda tutulur.</p>')}
 
 function list(){
   touch('list');let q='';
@@ -226,9 +244,9 @@ function learn(){
   const tail=Array.from({length:Math.min(6,L)},(_,i)=>L-Math.min(6,L)+1+i);
   const due=dueIds().filter(x=>!tail.includes(x)).slice(0,20);
   view(`<h1>Bugünün dersi</h1><div class="card hl"><p>Yeni isimler:</p><ul class="plain">${group.map(id=>`<li><strong>${pos(id)}</strong> ${esc(byId(id).isim)}</li>`).join('')}</ul>
-  <p class="muted">Adımlar: ${due.length?`Geçmiş tekrar (${due.length}) → `:''}${tail.length?'Zincir tekrar → ':''}Yeni isim kartları → Blok sınavı. Blok sınavını geçmeden sonraki isimler açılmaz.</p>${todayDone()?'<p class="muted">Bugün zaten bir ders tamamladın; yeni ders isteğe bağlıdır. Zorlanıyorsan günlük hedefi Ayarlar’dan azalt.</p>':''}
+  <p class="muted">Adımlar: ${due.length?`Geçmiş tekrar (${due.length}) → `:''}${tail.length?'Zincir tekrar → ':''}Yeni isim kartları → Blok sınavı. Blok sınavını geçmeden sonraki isimler açılmaz.</p><p><strong>Bu dersteki isim sayısı:</strong></p><div class="row" role="radiogroup" aria-label="Ders büyüklüğü">${[2,3,5,10,15,20].map(n=>`<button data-act="sz" data-v="${n}" role="radio" aria-checked="${S.settings.daily===n}" class="${S.settings.daily===n?'primary':''}">${n}</button>`).join('')}</div><p class="muted">${todayDone()?'Bugün zaten ders yaptın; istediğin kadar devam edebilirsin. ':''}Günde birden fazla ders serbest; her ders blok sınavıyla doğrulanır. Çok isim = daha çok tekrar.</p>
   <button class="primary" data-act="go" style="width:100%">Dersi başlat</button></div><div class="row">${ytBtn()}</div>`,
-  {go(){
+  {sz(b){S.settings.daily=+b.dataset.v;save();learn()},go(){
     const step3=()=>cards(group,()=>block());
     const step2=()=>tail.length?recall(tail,{mode:'next',title:'Zincir tekrar',onDone:step3}):step3();
     const step1=()=>due.length?recall(due,{mode:'name',title:'Geçmiş tekrar',onDone:step2}):step2();
@@ -242,8 +260,8 @@ function learn(){
       const mc=rs.filter(r=>r.q.t==='mc'),ord=rs.find(r=>r.q.t==='order');
       const acc=mc.filter(r=>r.ok).length/mc.length,pass=acc>=0.8&&(!ord||ord.ok);
       rs.forEach(r=>{if(!r.ok){if(r.q.tid)nm(r.q.tid).hard=true;if(r.q.tid&&r.q.tid<=L)rate(r.q.tid,0)}});
-      S.quiz.asked+=mc.length;S.quiz.correct+=mc.filter(r=>r.ok).length;
-      if(pass){const prev=S.learned,now=Date.now();group.forEach(id=>schedule(id,now));S.learned=b;S.lessons++;const d=ymd(now);if(!S.lessonDates.includes(d))S.lessonDates.push(d);afterAdvance(prev);save();
+      S.quiz.asked+=mc.length;S.quiz.correct+=mc.filter(r=>r.ok).length;tLog();
+      if(pass){const prev=S.learned,now=Date.now();group.forEach(id=>schedule(id,now));S.learned=b;S.lessons++;tLog().n+=group.length;addXp(10*group.length+5);const d=ymd(now);if(!S.lessonDates.includes(d))S.lessonDates.push(d);afterAdvance(prev);save();
         view(`<h1>Ders tamamlandı</h1><div class="card hl"><div class="big">${S.learned} / ${N}</div><p>${group.map(id=>esc(byId(id).isim)).join(', ')} öğrenildi. Doğru: ${mc.filter(r=>r.ok).length}/${mc.length}${ord?', sıralama doğru':''}.</p><p class="muted">İlk tekrar yaklaşık 10 dakika sonra; sonra 1, 3, 7, 14, 30 gün.</p></div>${S.checkpoint?`<div class="card warn"><p>Kontrol zamanı: 1–${S.checkpoint.upto} arasını sırayla hatırlamadan yeni isimler açılmaz.</p></div>`:''}<div class="row"><a class="btn primary" href="#/${S.checkpoint?'learn':'review'}">${S.checkpoint?'Kontrolü başlat':'Tekrara git'}</a><a class="btn" href="#/">Ana sayfa</a></div>`);live('Ders tamamlandı')}
       else{save();view(`<h1>Blok sınavı geçilmedi</h1><div class="card warn"><div class="big">${mc.filter(r=>r.ok).length} / ${mc.length}</div><p>${ord&&!ord.ok?'Sıralama yanlış. ':''}Geçmek için anlam sorularının en az %80'i ve sıralama doğru olmalı. Önceki ilerlemen korundu; sonraki isimler açılmadı.</p><ul class="plain">${rs.filter(r=>!r.ok).map(r=>`<li>${r.q.t==='order'?'Sıralama':pos(r.q.tid)+' · '+esc(byId(r.q.tid).isim)}</li>`).join('')}</ul></div><div class="row"><button class="primary" data-act="rt">Sınavı yeniden dene</button><button data-act="cd">Kartlara dön</button></div>`,{rt:block,cd:()=>cards(group,block)})}
     }})}
@@ -299,7 +317,7 @@ function stats(){
   const q=S.quiz,last=S.lastStudy&&S.lastStudy.at;
   view(`<h1>İstatistik</h1><div class="grid">
   <div class="stat"><b>${L} / ${N}</b>Öğrenilen ardışık isim</div><div class="stat"><b>${solid}</b>Pekişen (kalıcı) isim</div><div class="stat"><b>${seen}</b>Okundu (henüz öğrenilmedi)</div>
-  <div class="stat"><b>${S.lessons}</b>Tamamlanan ders</div><div class="stat"><b>${dueIds().length}</b>Tekrar zamanı gelen</div><div class="stat"><b>${hard}</b>Zor / tekrar gerektiren</div>
+  <div class="stat"><b>${S.lessons}</b>Tamamlanan ders</div><div class="stat"><b>🔥 ${streak()}</b>Gün seri (en iyi ${bestStreak()})</div><div class="stat"><b>${S.xp}</b>XP · Seviye ${level()}</div><div class="stat"><b>${dueIds().length}</b>Tekrar zamanı gelen</div><div class="stat"><b>${hard}</b>Zor / tekrar gerektiren</div>
   <div class="stat"><b>${q.asked>=10?'%'+Math.round(100*q.correct/q.asked):'—'}</b>Doğru cevap oranı${q.asked>=10?` (${q.correct}/${q.asked})`:' (en az 10 cevap gerekir)'}</div><div class="stat"><b style="font-size:16px">${fmt(last)}</b>Son çalışma</div></div>
   <div class="card"><h2>Durumlar</h2><p><strong>Okundu:</strong> Öğren ekranında kart olarak görüldü (listede açmak sayılmaz). <strong>Öğrenildi:</strong> sırayla, blok sınavını geçerek tamamlandı. <strong>Pekişti:</strong> en az 3 farklı günde doğru hatırlandı ve en az 7 günlük aralıkta başarılı tekrar yapıldı. Bu eşikler ürün varsayımıdır.</p></div>
   <div class="card"><h2>99 isim</h2><div class="cells">${Array.from({length:N},(_,i)=>{const s=status(i+1);return `<div class="cell s-${slug(s).replace(/ /g,'-')}" title="${esc(byId(i+1).isim)}: ${s}" aria-label="${i+1}. ${esc(byId(i+1).isim)}: ${s}">${i+1}</div>`}).join('')}</div></div>`)}
@@ -316,7 +334,7 @@ function importText(t){
 function settings(){
   touch('settings');const s=S.settings;
   view(`<h1>Ayarlar</h1>
-  <div class="card"><h2>Günlük hedef</h2><div class="row" role="radiogroup" aria-label="Günlük yeni isim sayısı">${[2,3,5,10].map(n=>`<button data-act="d" data-v="${n}" role="radio" aria-checked="${s.daily===n}" class="${s.daily===n?'primary':''}">${n} isim</button>`).join('')}</div><small>Varsayılan 3 (yaklaşık 6 haftada 99). Zorlanıyorsan azalt. Takvim hedeftir, garanti değil.</small></div>
+  <div class="card"><h2>Günlük hedef</h2><div class="row" role="radiogroup" aria-label="Günlük yeni isim sayısı">${[2,3,5,10,15,20].map(n=>`<button data-act="d" data-v="${n}" role="radio" aria-checked="${s.daily===n}" class="${s.daily===n?'primary':''}">${n} isim</button>`).join('')}</div><small>Varsayılan 3 (yaklaşık 6 haftada 99). Zorlanıyorsan azalt. Takvim hedeftir, garanti değil.</small></div>
   <div class="card"><h2>Tema</h2><div class="row" role="radiogroup" aria-label="Tema">${[['system','Sistem'],['light','Açık'],['dark','Koyu']].map(t=>`<button data-act="t" data-v="${t[0]}" role="radio" aria-checked="${s.theme===t[0]}" class="${s.theme===t[0]?'primary':''}">${t[1]}</button>`).join('')}</div></div>
   <div class="card"><h2>Ezber modu</h2><p class="muted">Açıkken kısa anlamlar gizlenir, dokununca görünür.</p><button data-act="h" role="switch" aria-checked="${s.hide}" class="${s.hide?'primary':''}">${s.hide?'Anlamlar gizli (açık)':'Anlamlar görünür (kapalı)'}</button></div>
   <div class="card"><h2>İlerlemeyi yedekle / aktar</h2><p class="muted">Veriler yalnızca bu tarayıcıda durur. Cihaz değiştirirsen yedeği dışa aktarıp diğer cihazda içe aktar. Önceki sürümün “esma-rehberim-sirali-v1” sayacı varsa otomatik; farklı adresten geliyorsan sadece sayıyı (ör. 24) yapıştır — bu yalnızca onay sayılır, kontrol sınavı gerekir.</p>
