@@ -64,3 +64,11 @@ details{border-top:1px solid var(--line)}details:first-child{border-top:0}summar
 nav a{flex-direction:column;gap:0;font-size:11px;line-height:1.2}nav a span{display:block}nav a{font-size:15px}nav a span{font-size:11px}
 button,.btn{border-radius:14px;transition:transform .08s}button:active,.btn:active{transform:scale(.97)}
 nav a{flex:1 1 0;min-width:44px;padding:0 1px}nav a span{font-size:10.5px}
+
+.flashcard{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;width:100%;min-height:260px;border-radius:24px;border:2px solid var(--line);background:var(--panel);color:var(--ink);box-shadow:0 8px 24px #0000001a;padding:20px;touch-action:pan-y;animation:flp .25s}
+.flashcard.back{background:linear-gradient(135deg,#0f3b32,#1f7a63);color:#fff;border-color:transparent}.flashcard.back .ar-big{color:#eddfae}.flashcard.back small{color:#d5e9dd}
+.fl-m{font-size:22px;line-height:1.4;margin:0}@keyframes flp{from{transform:rotateY(70deg);opacity:.2}to{transform:none;opacity:1}}
+.mcols{display:grid;grid-template-columns:1fr 1fr;gap:10px}.mcol{display:grid;gap:8px;align-content:start}
+.mb{flex-direction:column;height:auto;min-height:64px;font-size:15px;padding:8px}.mb .ar-m{font-family:"Noto Naskh Arabic","Amiri",serif;font-size:20px}
+.mb.sel{background:var(--accent);color:var(--accent-ink)}.mb.ok{background:var(--okbg);border-color:var(--ok);color:var(--ok);opacity:.7}.mb.no{background:var(--badbg);border-color:var(--bad);color:var(--bad);animation:shk .3s}
+@keyframes shk{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}

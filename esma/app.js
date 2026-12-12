@@ -351,8 +351,59 @@ function settings(){
   const msg=(t,ok,bad)=>{const m=$('#msg');if(m){m.textContent=t;m.style.color=bad?'var(--bad)':''}};
   $('#file').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;if(f.size>2e6)return msg('Dosya çok büyük.',0,1);f.text().then(t=>{try{msg(importText(t))}catch(x){msg(x.message,0,1)}})})}
 
+
+/* ---------- Kartlar: Karteikarten + Eşleştirme ---------- */
+function cardHub(){
+  touch('cards');const L=S.learned;
+  view(`<h1>Kartlar</h1>${L<2?'<div class="card warn"><p>Kartlar öğrenilen isimlerle çalışır. Önce <a href="#/learn">ilk dersi</a> tamamla.</p></div>':'<p class="muted">Yalnızca öğrenilen '+L+' isimle; sıra korunur.</p>'}
+  <div class="card"><h2>🃏 Karteikarten</h2><p class="muted">Kartı çevir, bildin mi işaretle. Kartı sağa kaydırırsan “biliyorum”, sola kaydırırsan “bilmiyorum” olur.</p>
+  <label for="deck">Deste</label><select id="deck"><option value="all">Öğrenilen tüm isimler</option><option value="last10">Son 10 isim</option><option value="due">Tekrar zamanı gelenler (${dueIds().length})</option><option value="hard">Zor isimler (${hardIds().length})</option></select>
+  <label for="dir" style="display:block;margin-top:8px">Yön</label><select id="dir"><option value="n2m">İsim → anlam</option><option value="m2n">Anlam → isim</option><option value="mix">Karışık yön</option></select>
+  <div class="row"><button class="primary" data-act="fl" ${L<2?'disabled':''}>Kartlara başla</button></div><p id="hm" class="muted" role="status"></p></div>
+  <div class="card"><h2>🧩 Eşleştirme</h2><p class="muted">Soldaki isimleri sağdaki anlamlarıyla eşleştir; Duolingo’daki gibi çiftleri bul.</p><div class="row"><button class="primary" data-act="mt" ${L<2?'disabled':''}>Eşleştirmeye başla</button></div></div>`,
+  {fl(){const k=$('#deck').value;let ids=[];
+      if(k==='all')ids=Array.from({length:L},(_,i)=>i+1);else if(k==='last10')ids=Array.from({length:Math.min(10,L)},(_,i)=>L-Math.min(10,L)+1+i);else if(k==='due')ids=dueIds();else ids=hardIds();
+      if(!ids.length){$('#hm').textContent='Bu destede kart yok.';return}
+      flash(ids.slice(0,40),$('#dir').value)},
+   mt(){match(0,0)}})}
+
+function flash(ids,dir){
+  const q=ids.slice(),dirs=q.map(()=>dir==='mix'?(Math.random()<.5?'n2m':'m2n'):dir),retried=new Set();let i=0,flip=false,yes=0;const miss=[];
+  function draw(){
+    if(i>=q.length){touch('cards');return view(`<h1>Kartlar bitti</h1><div class="card hl"><div class="big">${yes} / ${ids.length}</div><p>ilk bakışta bildin.</p>${miss.length?`<h3>Tekrar edilecekler</h3><ul class="plain">${[...new Set(miss)].map(id=>`<li>${pos(id)} · ${esc(byId(id).isim)}</li>`).join('')}</ul>`:'<p>Hepsini bildin, maşallah.</p>'}</div><div class="row"><button class="primary" data-act="again">Yeniden</button><a class="btn" href="#/cards">Kartlar</a></div>`,{again:()=>flash(ids,dir)})}
+    const id=q[i],d=byId(id),m=dirs[i]==='m2n';
+    const front=m?`<p class="fl-m">${esc(d.kisaAnlam)}</p><small>Hangi isim?</small>`:`${arabic(d.arapca,'ar-big')}<h2>${esc(d.isim)}</h2><small>Anlamı ne?</small>`;
+    const back=m?`${arabic(d.arapca,'ar-big')}<h2>${pos(id)} · ${esc(d.isim)}</h2>`:`<p class="fl-m">${esc(d.kisaAnlam)}</p><small>${pos(id)} · ${esc(d.isim)}</small>`;
+    view(`<h1>Karteikarten</h1>${progressBar(i,q.length,'Kart ilerlemesi')}<p class="ctx">${i+1} / ${q.length}</p>
+    <button class="flashcard ${flip?'back':''}" data-act="flip" aria-label="${flip?'Kartın arkası. ':'Kartın önü. '}Çevirmek için dokun" id="fc">${flip?back:front}</button>
+    <p class="ctx" style="text-align:center">${flip?'Biliyor muydun?':'Kartı çevirmek için dokun'}</p>
+    <div class="row"><button data-act="no" ${flip?'':'disabled'}>✗ Bilmiyorum</button><button class="primary" data-act="yes" ${flip?'':'disabled'}>✓ Biliyorum</button></div>`,
+    {flip(){flip=!flip;draw();$('#fc').focus()},yes:()=>ans(true),no:()=>ans(false)});
+    const fc=$('#fc');let x0=null;fc.addEventListener('touchstart',e=>{x0=e.touches[0].clientX},{passive:true});
+    fc.addEventListener('touchend',e=>{if(x0===null)return;const dx=e.changedTouches[0].clientX-x0;x0=null;if(Math.abs(dx)>70&&flip){e.preventDefault();ans(dx>0)}})}
+  function ans(ok){const id=q[i];
+    if(!retried.has(id)){ if(ok)yes++;else{miss.push(id);retried.add(id);q.push(id);dirs.push(dirs[i])} rate(id,ok?2:0)}
+    flip=false;i++;draw()}
+  draw()}
+
+function match(rounds,errs){
+  const L=S.learned,n=Math.min(5,L),ids=pickTargets(1,n),right=shuffle(ids.slice()),done=new Set(),bad=new Set();let selL=0,selR=0;
+  function draw(flash){
+    const fin=done.size===ids.length;
+    if(fin){ids.forEach(id=>rate(id,bad.has(id)?0:2));const e=bad.size;
+      return view(`<h1>Eşleştirme</h1><div class="card hl"><div class="big">${ids.length-e} / ${ids.length}</div><p>${e?'ilk denemede doğru. Yanlışlar tekrar listende.':'hepsi ilk denemede doğru! 🎉'}</p></div><div class="row"><button class="primary" data-act="nx">Yeni tur</button><a class="btn" href="#/cards">Kartlar</a></div>`,{nx:()=>match(rounds+1,errs+e)})}
+    view(`<h1>Eşleştirme</h1>${progressBar(done.size,ids.length,'Eşleşen çift')}<p class="ctx">Tur ${rounds+1} · önce soldan bir isim, sonra sağdan anlamını seç.</p>
+    <div class="mcols"><div class="mcol" role="group" aria-label="İsimler">${ids.map(id=>`<button data-act="l" data-k="${id}" class="mb ${done.has(id)?'ok':''} ${selL===id?'sel':''} ${flash&&flash.l===id?'no':''}" ${done.has(id)?'disabled':''}>${esc(byId(id).isim)}<span class="ar-m" lang="ar" dir="rtl">${esc(byId(id).arapca)}</span></button>`).join('')}</div>
+    <div class="mcol" role="group" aria-label="Anlamlar">${right.map(id=>`<button data-act="r" data-k="${id}" class="mb ${done.has(id)?'ok':''} ${selR===id?'sel':''} ${flash&&flash.r===id?'no':''}" ${done.has(id)?'disabled':''}>${esc(byId(id).kisaAnlam)}</button>`).join('')}</div></div>`,
+    {l(b){selL=+b.dataset.k;chk()},r(b){selR=+b.dataset.k;chk()}});}
+  function chk(){
+    if(selL&&selR){if(selL===selR){done.add(selL);selL=selR=0;live('Doğru eşleşme');draw()}
+      else{bad.add(selL);const f={l:selL,r:selR};selL=selR=0;live('Yanlış eşleşme');draw(f);setTimeout(()=>{if(app.querySelector('.mb.no'))draw()},700)}}
+    else draw()}
+  draw()}
+
 /* ---------- Yönlendirme ---------- */
-const routes={'':home,learn,list,review,quiz,stats,settings};
+const routes={'':home,learn,list,review,quiz,cards:cardHub,stats,settings};
 function route(){const h=(location.hash.replace(/^#\/?/,'')||'').split('/')[0];const f=routes[h]||home;
   $$('#nav a').forEach(a=>a.dataset.r===(routes[h]?h:'')?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
   f();window.scrollTo(0,0)}

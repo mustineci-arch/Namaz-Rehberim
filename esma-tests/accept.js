@@ -104,5 +104,18 @@ async function learnLesson(page,good=true){
   // sınav türleri çalışıyor
   let qok=true;for(const m of ['next','prev','n2m','m2n','type','order']){await page.goto(URL+'#/stats');await page.goto(URL+'#/quiz');await page.click(`[data-act=m][data-m=${m}]`);const f=await runUntil(page,true,'h1:has-text("sonuç")');qok=qok&&f;if(!f)console.log('quiz mod başarısız',m)}
   t('S sınav modları sonuna kadar çalışıyor',qok);
+  // kartlar
+  await page.evaluate(()=>{const S=window.__esma.S;S.learned=6;for(let i=1;i<=6;i++)S.names[i]=Object.assign(S.names[i]||{level:0,ok:0,lapses:0,gap:0,days:[]},{seen:true,due:Date.now()+9e8});localStorage.setItem('esma-rehberim-v2',JSON.stringify(S))});
+  await page.goto(URL+'#/stats');await page.reload();await page.goto(URL+'#/cards');await page.click('[data-act=fl]');
+  let nk=0;for(let g=0;g<30;g++){if(await page.locator('h1:has-text("Kartlar bitti")').count())break;await page.click('#fc');await page.click(g===0?'[data-act=no]':'[data-act=yes]');nk++}
+  t('K1 karteikarten: bitiyor, yanlış kart tekrar geliyor',nk===7&&await page.evaluate(()=>window.__esma.S.names[1].hard===true),String(nk));
+  await page.goto(URL+'#/stats');await page.goto(URL+'#/cards');await page.click('[data-act=mt]');
+  const lefts=await page.locator('[data-act=l]').count();
+  const wrongId=await page.evaluate(()=>0);
+  for(let r=0;r<1;r++){const ids=await page.locator('[data-act=l]').evaluateAll(b=>b.map(x=>+x.dataset.k));
+    // önce bir yanlış deneme
+    await page.click(`[data-act=l][data-k="${ids[0]}"]`);await page.click(`[data-act=r][data-k="${ids[1]}"]`);await page.waitForTimeout(900);
+    for(const id of ids){await page.click(`[data-act=l][data-k="${id}"]`);await page.click(`[data-act=r][data-k="${id}"]`)}}
+  t('K2 eşleştirme tamamlanıyor',lefts===5&&await page.locator('h1:has-text("Eşleştirme")').count()&&/4 \/ 5/.test(await page.textContent('#app')),await page.textContent('#app'));
   t('E konsol hatası yok',!errs.length,errs.join(' | '));
   console.log(`\n${pass} geçti, ${fail} kaldı`);await b.close();process.exit(fail?1:0)})();
