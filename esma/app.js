@@ -408,10 +408,18 @@ function follow(){
   let cols=+(sessionStorage.getItem('esma-cols')||3),mean=false,mark=+(sessionStorage.getItem('esma-mark')||0);
   function draw(){
     view(`<h1>99 İsim · Takip</h1><p class="muted" style="margin:0 0 8px">Dinlerken gözle takip et. Bir isme dokunursan yerini işaretler.</p>
-    <div class="row fol-tools">${ytBtn()}<a class="btn" href="esma-99-isim.pdf" target="_blank" rel="noopener">📄 PDF aç</a></div>
+    <div class="row fol-tools">${ytBtn()}<button data-act="pdf">📄 PDF kaydet / paylaş</button></div><p id="pmsg" class="muted" role="status" style="margin:0 0 8px"></p>
     <div class="row" role="group" aria-label="Görünüm"><button data-act="c" data-v="2" aria-pressed="${cols===2}" class="${cols===2?'primary':''}">2 sütun</button><button data-act="c" data-v="3" aria-pressed="${cols===3}" class="${cols===3?'primary':''}">3 sütun</button><button data-act="m" aria-pressed="${mean}" class="${mean?'primary':''}">Anlamlar ${mean?'açık':'kapalı'}</button></div>
     <div class="fgrid c${cols}">${D.map(d=>`<button class="fc ${mark===d.id?'on':''}" data-act="k" data-k="${d.id}" aria-pressed="${mark===d.id}" aria-label="${d.id}. ${esc(d.isim)}"><span class="fn">${d.id}</span><span class="fa" lang="ar" dir="rtl">${esc(d.arapca)}</span><span class="ft">${esc(d.isim)}</span>${mean?`<span class="fm">${esc(d.kisaAnlam)}</span>`:''}</button>`).join('')}</div>`,
-    {c(b){cols=+b.dataset.v;sessionStorage.setItem('esma-cols',cols);const y=scrollY;draw();scrollTo(0,y)},m(){mean=!mean;const y=scrollY;draw();scrollTo(0,y)},
+    {pdf(){
+       const standalone=navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
+       const msg=t=>{const m=$('#pmsg');if(m)m.textContent=t};
+       if(!standalone){window.open('esma-99-isim.pdf','_blank','noopener');return}
+       // Uygulama modunda PDF görüntüleyicisinin kapat düğmesi yok: paylaşım menüsünü kullan, uygulamadan çıkma
+       fetch('esma-99-isim.pdf').then(r=>r.blob()).then(b=>{const f=new File([b],'esma-99-isim.pdf',{type:'application/pdf'});
+         if(navigator.canShare&&navigator.canShare({files:[f]}))return navigator.share({files:[f],title:'Esmâ-i Hüsnâ · 99 İsim'});
+         msg('Bu cihaz dosya paylaşmayı desteklemiyor. Çizelgeyi bu sayfada kullanabilirsin.')}).catch(e=>{if(!e||e.name!=='AbortError')msg('PDF paylaşılamadı. Çizelgeyi bu sayfada kullanabilirsin.')})},
+     c(b){cols=+b.dataset.v;sessionStorage.setItem('esma-cols',cols);const y=scrollY;draw();scrollTo(0,y)},m(){mean=!mean;const y=scrollY;draw();scrollTo(0,y)},
      k(b){const id=+b.dataset.k;mark=mark===id?0:id;sessionStorage.setItem('esma-mark',mark);$$('.fc').forEach(x=>{const on=+x.dataset.k===mark;x.classList.toggle('on',on);x.setAttribute('aria-pressed',on)})}});
     if(mark){const e=$('.fc.on');if(e)e.scrollIntoView({block:'center'})}}
   draw()}
