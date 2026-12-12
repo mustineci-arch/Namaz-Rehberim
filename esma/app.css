@@ -78,3 +78,11 @@ nav a{flex:1 1 0;min-width:44px;padding:0 1px}nav a span{font-size:10.5px}
 .fc .ft{font-size:12px;font-weight:600;line-height:1.2}.fc .fm{font-size:11px;color:var(--muted);line-height:1.25;margin-top:3px}
 .fc.on{background:var(--accent);border-color:var(--accent)}.fc.on .fa,.fc.on .ft,.fc.on .fn,.fc.on .fm{color:var(--accent-ink)}
 .fol-tools .btn{flex:1 1 140px}
+/* canlı takip */
+body.sync-mode{padding-bottom:0}body.sync-mode .top,body.sync-mode nav{display:none}body.sync-mode main{max-width:none;padding:8px}
+.sy{display:flex;flex-direction:column;min-height:calc(100dvh - 16px);gap:8px}.sy-top{display:flex;gap:8px;align-items:center;justify-content:space-between}.sy-top .row{margin:0;flex:1}
+.sy-pw{width:100%;max-width:520px;margin:0 auto;aspect-ratio:16/9;max-height:28dvh;background:#000;border-radius:12px;overflow:hidden}.sy-pw iframe,.sy-pw #pl{width:100%;height:100%}
+.sy-big{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:4px;background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:12px;min-height:40dvh}
+.sy-ar{font-family:"Noto Naskh Arabic","Amiri",serif;font-size:clamp(64px,24vw,150px);line-height:1.4;color:var(--accent)}
+.sy-tr{font-size:clamp(28px,9vw,48px);font-weight:700}.sy-m{font-size:clamp(17px,4.6vw,24px);margin:4px 0;color:var(--ink)}.sy-hint,.sy-ctx{color:var(--muted);margin:0;font-size:15px}
+.sy-ctl{display:flex;flex-direction:column;gap:6px}.sy-mark{min-height:72px;font-size:20px;width:100%}.sy-done{text-align:center}

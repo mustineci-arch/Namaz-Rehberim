@@ -216,7 +216,7 @@ function home(){
   :L>=N?`<section class="card hl"><h2>99 isim tamamlandı 🌙</h2><p>Tekrar ve sınav devam eder; ilerleme 99'u aşmaz.</p><a class="btn primary" href="#/review">Tekrara git</a></section>`
   :`<section class="card hl"><h2>${met?'Bir ders daha?':'Sıradaki ders'}</h2><p style="margin:0"><strong>${pos(a)}–${pos(b)}</strong> · ${Array.from({length:b-a+1},(_,i)=>esc(byId(a+i).isim)).join(', ')}</p><p class="muted">${met?'Günlük hedefi tamamladın. Günde istediğin kadar ders yapabilirsin; çok hızlı gidersen tekrar yükü artar.':`Hedef: günde ${goal} yeni isim (${goal-td.n} kaldı). İstediğin kadar fazla ders yapabilirsin.`}</p><a class="btn primary" href="#/learn" style="width:100%">${met?'Yeni ders başlat':'Derse başla'}</a></section>`}
   <div class="grid3"><a class="stat" href="#/stats"><b>${L}</b>Öğrenilen</a><a class="stat ${due?'alert':''}" href="#/review"><b>${due}</b>Tekrar zamanı${hard?` · ${hard} zor`:''}</a><a class="stat" href="#/learn"><b>${N-L}</b>Kalan</a></div>
-  <div class="row">${ytBtn()}<a class="btn" href="#/follow">📄 99 ismi dinlerken takip et</a></div>
+  <div class="row">${ytBtn()}<a class="btn" href="#/sync">🎬 Canlı takip (videoyla senkron)</a><a class="btn" href="#/follow">📄 99 isim çizelgesi</a></div>
   <section class="card"><h2>Öğrenme yolu</h2>${progressBar(L,N,'Genel ilerleme')}<p class="muted" style="margin-top:0">%${pct()} · her adım kaydedilir, cihazında saklanır.</p>${pathMap()}</section>
   <section class="card"><details><summary>Öğrenilenler (${L})</summary><p class="chipsl">${learnedChips||'Henüz yok.'}</p></details><details><summary>Henüz öğrenilmeyenler (${N-L})</summary><p class="chipsl">${restChips||'Hepsi tamam.'}</p></details></section>
   <section class="card"><h2>Rozetler</h2><div class="badges">${badges().map(x=>`<span class="bdg ${x[2]?'on':''}" title="${x[1]}"><span aria-hidden="true">${x[0]}</span>${x[1]}<span class="sr">${x[2]?' (kazanıldı)':' (kilitli)'}</span></span>`).join('')}</div></section>
@@ -416,9 +416,77 @@ function follow(){
     if(mark){const e=$('.fc.on');if(e)e.scrollIntoView({block:'center'})}}
   draw()}
 
+/* ---------- Canlı takip: YouTube videosu ile senkron ---------- */
+const SYNC_KEY='esma-sync-v1',DEF_VID='PXEktGtb86I';
+let cleanup=null;
+function syncLoad(){try{const o=JSON.parse(localStorage.getItem(SYNC_KEY)||'{}');const t={};
+  if(o.t&&typeof o.t==='object')for(const k in o.t)if(/^[\w-]{11}$/.test(k)&&Array.isArray(o.t[k])){const a=o.t[k].map(Number).filter(x=>Number.isFinite(x)&&x>=0).slice(0,N);t[k]=a.every((x,i)=>!i||x>a[i-1])?a:[]}
+  return {vid:/^[\w-]{11}$/.test(o.vid)?o.vid:DEF_VID,t}}catch(e){return {vid:DEF_VID,t:{}}}}
+const syncSave=Y=>{try{localStorage.setItem(SYNC_KEY,JSON.stringify(Y))}catch(e){}};
+const parseVid=u=>{u=String(u).trim();const m=u.match(/(?:youtu\.be\/|[?&]v=|embed\/|shorts\/)([\w-]{11})/)||u.match(/^([\w-]{11})$/);return m?m[1]:null};
+const parseTime=s=>{s=String(s).trim();if(!s)return null;const p=s.split(':').map(Number);if(p.length>3||p.some(x=>!Number.isFinite(x)||x<0))return null;return p.reduce((a,x)=>a*60+x,0)};
+const mmss=t=>{t=Math.round(t*10)/10;const m=Math.floor(t/60),s=(t-m*60).toFixed(1);return m+':'+(s<10?'0':'')+s};
+function ytReady(cb){
+  if(window.YT&&window.YT.Player)return cb();
+  const prev=window.onYouTubeIframeAPIReady;window.onYouTubeIframeAPIReady=()=>{prev&&prev();cb()};
+  if(!document.getElementById('yt-api')){const s=document.createElement('script');s.id='yt-api';s.src='https://www.youtube.com/iframe_api';s.onerror=()=>cb(new Error('offline'));document.head.appendChild(s)}}
+
+function sync(){
+  touch('sync');
+  const Y=syncLoad();let times=(Y.t[Y.vid]||[]).slice();
+  let mode=times.length?'play':'rec',player=null,err='',showMean=true,lastIdx=-2,rate=1,wl=null,tick=null;
+  const idxAt=t=>{let r=-1;for(let i=0;i<times.length;i++){if(times[i]<=t)r=i;else break}return r};
+  const now=()=>{try{return player&&player.getCurrentTime?player.getCurrentTime():0}catch(e){return 0}};
+  const store=()=>{Y.t[Y.vid]=times.slice();syncSave(Y)};
+  function bigHTML(i){
+    if(mode==='rec'){const k=times.length;if(k>=N)return `<div class="sy-done"><h2>99 isim işaretlendi ✓</h2><p>“Takip” moduna geçebilirsin.</p></div>`;
+      const d=byId(k+1);return `<p class="sy-hint">İşaretlenecek isim · ${k+1} / ${N}</p><div class="sy-ar" lang="ar" dir="rtl">${esc(d.arapca)}</div><div class="sy-tr">${esc(d.isim)}</div>`}
+    if(i<0){const d=byId(1);return `<p class="sy-hint">Başlangıç · ilk isim bekleniyor</p><div class="sy-tr" style="opacity:.6">${esc(d.isim)}</div>`}
+    const d=byId(i+1),p=i>0?byId(i):null,n=i+1<N?byId(i+2):null;
+    return `<p class="sy-hint">${i+1} / ${N}</p><div class="sy-ar" lang="ar" dir="rtl">${esc(d.arapca)}</div><div class="sy-tr">${esc(d.isim)}</div>${showMean?`<p class="sy-m">${esc(d.kisaAnlam)}</p>`:''}<p class="sy-ctx">${p?'← '+esc(p.isim):''}${p&&n?' · ':''}${n?esc(n.isim)+' →':''}</p>`}
+  function paint(force){
+    const box=$('#big');if(!box)return;const i=mode==='play'?idxAt(now()):times.length;
+    if(!force&&i===lastIdx)return;lastIdx=i;box.innerHTML=bigHTML(i)}
+  function controls(){
+    if(mode==='rec')return `<div class="sy-ctl"><button class="primary sy-mark" data-act="mark" ${times.length>=N?'disabled':''}>🎯 Bu isim başladı</button><div class="row"><button data-act="undo" ${times.length?'':'disabled'}>↶ Geri al</button><button data-act="back3">⏪ 3 sn geri</button><button data-act="rate">Hız ${rate}×</button></div><small>Videoyu oynat; her ismin söylenmeye başladığı anda büyük düğmeye dokun. Hızı düşürmek doğruluğu artırır. İşaretler bu cihazda kaydedilir (${times.length}/${N}).</small></div>`;
+    return `<div class="sy-ctl"><div class="row"><button data-act="mean" aria-pressed="${showMean}">${showMean?'Anlam açık':'Anlam kapalı'}</button><button data-act="fix" ${times.length?'':'disabled'}>⏱ Bu ismin zamanını şimdiye ayarla</button></div>${times.length?'':'<small>Henüz zaman işareti yok. “Zamanla” sekmesinde bir kez işaretle.</small>'}</div>`}
+  function draw(){
+    view(`<div class="sy"><div class="sy-top"><a class="btn" href="#/" aria-label="Ana sayfa">←</a><div class="row" role="group" aria-label="Mod"><button data-act="m" data-v="play" class="${mode==='play'?'primary':''}" aria-pressed="${mode==='play'}">Takip</button><button data-act="m" data-v="rec" class="${mode==='rec'?'primary':''}" aria-pressed="${mode==='rec'}">Zamanla</button><button data-act="m" data-v="set" class="${mode==='set'?'primary':''}" aria-pressed="${mode==='set'}">Ayar</button></div></div>
+    <div class="sy-pw"><div id="pl"></div></div><div id="sybody"></div></div>`,
+    {m(b){mode=b.dataset.v;lastIdx=-2;$$('.sy-top [data-act=m]').forEach(x=>{const on=x.dataset.v===mode;x.classList.toggle('primary',on);x.setAttribute('aria-pressed',on)});body();paint(true)},
+     mark(){if(times.length>=N)return;const t=now();if(times.length&&t<=times[times.length-1]){live('Önceki işaretten daha geç bir an seç');return}times.push(Math.max(times.length?times[times.length-1]+0.01:0,t-0.15));store();lastIdx=-2;paint(true);refreshCtl();if(times.length>=N)live('99 isim işaretlendi')},
+     undo(){if(!times.length)return;const t=times.pop();store();try{player.seekTo(Math.max(0,t-2),true)}catch(e){}lastIdx=-2;paint(true);refreshCtl()},
+     back3(){try{player.seekTo(Math.max(0,now()-3),true)}catch(e){}},
+     rate(){rate=rate===1?0.75:rate===0.75?0.5:1;try{player.setPlaybackRate(rate)}catch(e){}refreshCtl()},
+     mean(){showMean=!showMean;lastIdx=-2;paint(true);refreshCtl()},
+     fix(){const i=idxAt(now());const idx=i<0?0:i;const t=now(),lo=idx?times[idx-1]:-1,hi=idx+1<times.length?times[idx+1]:Infinity;if(t<=lo||t>=hi){live('Bu an komşu isimlerin zamanları arasında değil');return}times[idx]=t;store();live(`${idx+1}. isim zamanı ${mmss(t)} olarak ayarlandı`)},
+     setv(){const v=parseVid($('#vurl').value);if(!v){$('#smsg').textContent='Geçerli bir YouTube bağlantısı değil.';return}Y.vid=v;syncSave(Y);times=(Y.t[v]||[]).slice();destroy();mode=times.length?'play':'rec';draw();attach()},
+     imp(){const rows=$('#timp').value.split(/\n+/).map(parseTime).filter(x=>x!==null);if(!rows.length||rows.length>N||rows.some((x,i)=>i&&x<=rows[i-1])){$('#smsg').textContent='Liste geçersiz: satır başına bir zaman (ör. 0:18 veya 18.5), artan sırada, en fazla 99.';return}times=rows;store();$('#smsg').textContent=rows.length+' zaman içe aktarıldı.'},
+     clr(){if(confirm('Bu video için tüm zaman işaretleri silinsin mi?')){times=[];store();$('#smsg').textContent='Silindi.'}}})
+    ;body();paint(true)}
+  function body(){const b=$('#sybody');if(b)b.innerHTML=mode==='set'?settingsHTML():`<div id="big" class="sy-big" aria-live="polite"></div>${controls()}`}
+  function refreshCtl(){const c=$('.sy-ctl');if(!c)return;c.outerHTML=controls()}
+  function settingsHTML(){return `<div class="card"><h2>Video</h2><label for="vurl">YouTube bağlantısı</label><input id="vurl" type="text" value="https://youtu.be/${Y.vid}" autocomplete="off" spellcheck="false"><div class="row"><button data-act="setv" class="primary">Videoyu kullan</button></div>
+    <h2>Zaman listesi</h2><p class="muted">İsimlerin başlangıç zamanları (satır başına bir tane). Videonun açıklamasındaki bölümleri yapıştırabilirsin.</p><textarea id="timp" rows="6" spellcheck="false">${times.map(mmss).join('\n')}</textarea><div class="row"><button data-act="imp">İçe aktar</button><button data-act="clr">Hepsini sil</button></div><p id="smsg" role="status"></p></div>`}
+  function destroy(){try{player&&player.destroy&&player.destroy()}catch(e){}player=null}
+  function attach(){
+    const el=$('#pl');if(!el||player)return;
+    ytReady(e=>{
+      if(e){err='YouTube yüklenemedi (internet gerekli).';const x=$('.sy-pw');if(x)x.insertAdjacentHTML('afterend',`<p class="fb no" role="alert">${esc(err)}</p>`);return}
+      if(!$('#pl'))return;
+      player=new window.YT.Player('pl',{videoId:Y.vid,host:'https://www.youtube-nocookie.com',width:'100%',height:'100%',playerVars:{playsinline:1,rel:0,modestbranding:1},events:{
+        onReady(){try{player.setPlaybackRate(rate)}catch(x){}paint(true)},
+        onError(ev){const c=ev&&ev.data;err=[101,150,153].includes(c)?'Bu video başka sitelerde oynatılamıyor; senkron takip için gömülü oynatma gerekir.':'Video oynatılamadı (hata '+c+').';const x=$('.sy-pw');if(x)x.insertAdjacentHTML('afterend',`<p class="fb no" role="alert">${esc(err)} <a href="https://youtu.be/${Y.vid}" target="_blank" rel="noopener noreferrer">YouTube’da aç</a></p>`)}}})})}
+  async function lock(){try{if(navigator.wakeLock){wl=await navigator.wakeLock.request('screen')}}catch(e){}}
+  const vis=()=>{if(!document.hidden)lock()};document.addEventListener('visibilitychange',vis);lock();
+  tick=setInterval(()=>{if(mode==='play')paint(false)},200);
+  cleanup=()=>{clearInterval(tick);document.removeEventListener('visibilitychange',vis);try{wl&&wl.release()}catch(e){}destroy()};
+  draw();attach()}
+
 /* ---------- Yönlendirme ---------- */
-const routes={'':home,learn,list,review,quiz,cards:cardHub,follow,stats,settings};
+const routes={'':home,learn,list,review,quiz,cards:cardHub,follow,sync,stats,settings};
 function route(){const h=(location.hash.replace(/^#\/?/,'')||'').split('/')[0];const f=routes[h]||home;
+  if(cleanup){cleanup();cleanup=null}document.body.classList.toggle('sync-mode',h==='sync');
   $$('#nav a').forEach(a=>a.dataset.r===(routes[h]?h:'')?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
   f();window.scrollTo(0,0)}
 load();applyTheme();window.addEventListener('hashchange',route);route();
