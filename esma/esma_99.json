@@ -1,0 +1,695 @@
+[
+  {
+    "id": 1,
+    "isim": "Allah",
+    "arapca": "الله",
+    "kisaAnlam": "Tek ilâh; bütün ilâhî kemal sıfatlarının sahibi.",
+    "ayrintiliAnlam": "Allah, bütün ilâhî isimlerin kendisine ait olduğu yüce varlığın özel ismidir. Yaratılmış hiçbir varlık O'nun dengi veya ortağı değildir. Bu isim tevhid inancının merkezindedir; diğer isimler Allah'ı farklı anlam yönleriyle tanımamıza yardımcı olur."
+  },
+  {
+    "id": 2,
+    "isim": "Er-Rahmân",
+    "arapca": "الرحمن",
+    "kisaAnlam": "Rahmeti bütün yaratılmışları kuşatan.",
+    "ayrintiliAnlam": "Rahmân ismi Allah'ın engin, kuşatıcı merhametini anlatır. Varlıklara hayat verilmesi ve hayatlarını sürdürebilmeleri için nimetler yaratılması bu rahmeti düşünmeye vesile olur. Rahîm ile aynı kökten gelir; yaygın açıklamada Rahmân rahmetin genişliğini öne çıkarır."
+  },
+  {
+    "id": 3,
+    "isim": "Er-Rahîm",
+    "arapca": "الرحيم",
+    "kisaAnlam": "Merhameti bol ve sürekli olan.",
+    "ayrintiliAnlam": "Rahîm ismi Allah'ın kullarına yönelik merhametini, lütfunu ve bağışlamasını ifade eder. İslâmî açıklamalarda özellikle müminlere yönelik rahmetle de ilişkilendirilir. Rahmân ve Rahîm birbirini tamamlar; aralarındaki anlam ayrımı kesin bir sınırlama değildir."
+  },
+  {
+    "id": 4,
+    "isim": "El-Melik",
+    "arapca": "الملك",
+    "kisaAnlam": "Mülkün mutlak hükümdarı.",
+    "ayrintiliAnlam": "Bütün varlıklar ve onların yönetimi Allah'a aittir. İnsanların sahiplik ve yönetim yetkileri sınırlı ve geçicidir; Allah'ın hükümranlığı ise başkasından alınmış değildir. Bu isim gerçek mülk sahibinin kim olduğunu hatırlatır."
+  },
+  {
+    "id": 5,
+    "isim": "El-Kuddûs",
+    "arapca": "القدوس",
+    "kisaAnlam": "Bütün kusur ve eksikliklerden uzak olan.",
+    "ayrintiliAnlam": "Allah her türlü noksanlık, ihtiyaç ve yaratılmışlara özgü sınırlamalardan münezzehtir. Kuddûs ismi bu mutlak yüceliği ve kutsiyeti dile getirir. Allah hakkında insana özgü kusurlar düşünülmemesi gerektiğini hatırlatır."
+  },
+  {
+    "id": 6,
+    "isim": "Es-Selâm",
+    "arapca": "السلام",
+    "kisaAnlam": "Esenlik ve selâmet veren.",
+    "ayrintiliAnlam": "Allah her türlü eksiklikten salimdir ve kullarına esenlik bahşeder. Selâm kelimesi güven, barış ve kurtuluş anlamlarıyla bağlantılıdır. Bu isim, esenliğin nihai kaynağının Allah olduğunu düşündürür."
+  },
+  {
+    "id": 7,
+    "isim": "El-Mü'min",
+    "arapca": "المؤمن",
+    "kisaAnlam": "Güven ve emniyet sağlayan.",
+    "ayrintiliAnlam": "Allah güven veren, vaadi doğru olan ve kullarına emniyet bahşedendir. Mümin kelimesinin insan için kullanılan inanan anlamıyla karıştırılmamalıdır. Allah'a nispet edildiğinde güven verme ve doğrulama manaları öne çıkar."
+  },
+  {
+    "id": 8,
+    "isim": "El-Müheymin",
+    "arapca": "المهيمن",
+    "kisaAnlam": "Her şeyi gözetip koruyan.",
+    "ayrintiliAnlam": "Allah bütün varlıkların hâllerinden haberdardır ve onları gözetimi altında tutar. Bu gözetim bilgi ve hâkimiyetle birlikte düşünülür; hiçbir olay O'nun bilgisi dışında kalmaz. Hafîz ismiyle koruma bakımından yakın anlamlıdır."
+  },
+  {
+    "id": 9,
+    "isim": "El-Azîz",
+    "arapca": "العزيز",
+    "kisaAnlam": "Üstün olan, mağlup edilemeyen.",
+    "ayrintiliAnlam": "Azîz, mutlak izzet ve üstünlük sahibini ifade eder. Allah'ın kudretine karşı koyabilecek bağımsız bir güç yoktur. Bu isim aynı zamanda gerçek şerefin ve üstünlüğün kaynağını hatırlatır."
+  },
+  {
+    "id": 10,
+    "isim": "El-Cebbâr",
+    "arapca": "الجبار",
+    "kisaAnlam": "İradesini gerçekleştiren, eksikleri gideren.",
+    "ayrintiliAnlam": "Cebbâr ismi Allah'ın iradesinin önünde engel bulunmamasını ve kudretinin üstünlüğünü anlatır. Kelimenin kökü onarma ve düzeltme manalarını da taşır. İnsanlara yönelik zorbalık anlamıyla Allah'a nispet edilen mana birbirine karıştırılmamalıdır."
+  },
+  {
+    "id": 11,
+    "isim": "El-Mütekebbir",
+    "arapca": "المتكبر",
+    "kisaAnlam": "Gerçek büyüklük ve azamet sahibi.",
+    "ayrintiliAnlam": "Mutlak büyüklük Allah'a özgüdür; hiçbir varlık O'nunla aynı mertebede değildir. İnsan için kibir bir ahlâk kusuru iken Allah'a nispet edilen bu isim gerçek yüceliği ifade eder. Kulluk açısından insanın kendi sınırlılığını hatırlatır."
+  },
+  {
+    "id": 12,
+    "isim": "El-Hâlık",
+    "arapca": "الخالق",
+    "kisaAnlam": "Her şeyi takdir ederek yaratan.",
+    "ayrintiliAnlam": "Allah varlıkları kendi iradesi ve bilgisiyle meydana getirir. Hâlık ismi yaratmanın yanı sıra ölçü ve takdir anlamını da içerir. Bâri ve Musavvir ile birlikte yaratmanın farklı anlam yönlerini düşünmeye yardımcı olur."
+  },
+  {
+    "id": 13,
+    "isim": "El-Bâri",
+    "arapca": "البارئ",
+    "kisaAnlam": "Varlıkları örneksiz ve uyumlu yaratan.",
+    "ayrintiliAnlam": "Bâri ismi yaratılmışların varlık alanına çıkarılmasını ve kendilerine uygun bir düzen içinde meydana getirilmesini anlatır. Allah yaratmak için bir örneğe veya yardımcıya ihtiyaç duymaz. Hâlık ile yakın anlamlıdır, fakat yaratılışın gerçekleşmesi yönünü öne çıkarır."
+  },
+  {
+    "id": 14,
+    "isim": "El-Musavvir",
+    "arapca": "المصور",
+    "kisaAnlam": "Yarattıklarına biçim ve özellik veren.",
+    "ayrintiliAnlam": "Musavvir ismi varlıklara kendilerine özgü biçim ve özelliklerin verilmesini ifade eder. Canlıların birbirinden farklı yapıları bu manayı düşünmeye vesile olabilir. Allah'ın yaratıcı kudreti fiziksel bir sanatçının çalışmasına benzemez."
+  },
+  {
+    "id": 15,
+    "isim": "El-Gaffâr",
+    "arapca": "الغفار",
+    "kisaAnlam": "Günahları tekrar tekrar bağışlayan.",
+    "ayrintiliAnlam": "Gaffâr, bağışlamanın çokluğunu ve tekrarlanmasını vurgular. İnsan hata işlediğinde ümitsizliğe düşmek yerine tövbeye yönelebilir. Gafûr ile aynı kökten gelen bu isim, bağışlanma ümidini canlı tutar; günah işlemeye izin anlamına gelmez."
+  },
+  {
+    "id": 16,
+    "isim": "El-Kahhâr",
+    "arapca": "القهار",
+    "kisaAnlam": "Her şeye mutlak üstünlükle hükmeden.",
+    "ayrintiliAnlam": "Allah'ın kudreti bütün varlıkları kuşatır ve hiçbir güç O'na bağımsız biçimde karşı koyamaz. Kahhâr ismi bu karşı konulamaz hâkimiyeti ifade eder. Bu mana Allah'ın adalet ve hikmetinden ayrı düşünülmez."
+  },
+  {
+    "id": 17,
+    "isim": "El-Vehhâb",
+    "arapca": "الوهاب",
+    "kisaAnlam": "Karşılıksız ve bol nimet veren.",
+    "ayrintiliAnlam": "Vehhâb ismi herhangi bir karşılığa ihtiyaç duymadan ihsan etmeyi anlatır. Yetenek, imkân ve başka nimetlerin Allah'ın lütfu olarak düşünülmesine vesile olur. Rezzâk rızka, Vehhâb ise genel olarak karşılıksız bağışa vurgu yapar."
+  },
+  {
+    "id": 18,
+    "isim": "Er-Rezzâk",
+    "arapca": "الرزاق",
+    "kisaAnlam": "Bütün canlıların rızkını veren.",
+    "ayrintiliAnlam": "Allah canlıların yaşamlarını sürdürmelerine elverişli nimetlerin yaratıcısıdır. Rızık yalnızca para değil, besin ve geçim imkânları gibi nimetleri de kapsar. Bu isme iman etmek çalışmayı bırakmak değil, sebeplere başvururken nimetin kaynağını bilmektir."
+  },
+  {
+    "id": 19,
+    "isim": "El-Fettâh",
+    "arapca": "الفتاح",
+    "kisaAnlam": "Hayır kapılarını açan, güçlükleri gideren.",
+    "ayrintiliAnlam": "Fettâh açmak, hükme bağlamak ve çözüme kavuşturmak anlamlarıyla ilişkilidir. Allah'ın kuluna kolaylık ve hayır yolları açmasını ifade eder. Her isteğin hemen gerçekleşeceği anlamına gelmez; ilâhî hikmetle birlikte düşünülür."
+  },
+  {
+    "id": 20,
+    "isim": "El-Alîm",
+    "arapca": "العليم",
+    "kisaAnlam": "Her şeyi eksiksiz bilen.",
+    "ayrintiliAnlam": "Allah'ın bilgisi görünen ve görünmeyen, geçmiş ve gelecek bütün varlık ve olayları kapsar. İnsan bilgisi öğrenmeye ve araçlara bağlıdır; Allah'ın ilmi böyle bir ihtiyaç taşımaz. Habîr, Semî ve Basîr isimleri de ilimle ilişkili anlamlar içerir."
+  },
+  {
+    "id": 21,
+    "isim": "El-Kâbıd",
+    "arapca": "القابض",
+    "kisaAnlam": "Dilediğinde daraltan, sıkan.",
+    "ayrintiliAnlam": "Kâbıd ismi Allah'ın rızkı veya imkânları hikmetiyle daraltabilmesini ifade eder. Bâsıt ile birlikte öğrenildiğinde daralma ve genişleme karşıtlığı hatırlanabilir. Her sıkıntının özel nedenini bildiğimizi iddia etmek bu ismin manası değildir."
+  },
+  {
+    "id": 22,
+    "isim": "El-Bâsıt",
+    "arapca": "الباسط",
+    "kisaAnlam": "Genişleten, ferahlık veren.",
+    "ayrintiliAnlam": "Allah dilediğine geçim imkânı, ferahlık ve genişlik bahşedebilir. Bâsıt ismi bu genişletme manasını taşır. Kâbıd ile birlikte hayatın değişen şartları karşısında ümit ve ölçülü davranışı düşündürür."
+  },
+  {
+    "id": 23,
+    "isim": "El-Hâfıd",
+    "arapca": "الخافض",
+    "kisaAnlam": "Dilediğini alçaltan.",
+    "ayrintiliAnlam": "Allah'ın dilediği varlığın konumunu veya üstünlüğünü düşürebilmesini ifade eder. Makam ve dünyevî gücün kalıcı olmadığını hatırlatır. Râfi ile birlikte anlam karşıtlığı oluşturur; belirli kişilerin başına gelen olayları kesin ilâhî hüküm diye yorumlamayı gerektirmez."
+  },
+  {
+    "id": 24,
+    "isim": "Er-Râfi",
+    "arapca": "الرافع",
+    "kisaAnlam": "Dilediğini yükselten.",
+    "ayrintiliAnlam": "Râfi ismi dereceleri ve konumları yükseltme manasını taşır. Allah'ın ilim, iman ve başka lütuflarla kuluna değer kazandırabilmesini düşündürür. Hâfıd ile birlikte hatırlanabilir; yücelik yalnızca maddî makam anlamına gelmez."
+  },
+  {
+    "id": 25,
+    "isim": "El-Muiz",
+    "arapca": "المعز",
+    "kisaAnlam": "İzzet ve şeref veren.",
+    "ayrintiliAnlam": "Gerçek izzetin kaynağı Allah'tır. O dilediğine saygınlık ve güç bahşeder. Bu isim Azîz ile ilişkilidir; Azîz Allah'ın mutlak üstünlüğünü, Muiz ise izzet verme yönünü öne çıkarır."
+  },
+  {
+    "id": 26,
+    "isim": "El-Müzill",
+    "arapca": "المذل",
+    "kisaAnlam": "Dilediğini zillete düşüren.",
+    "ayrintiliAnlam": "Allah'ın dilediği kimsenin güç ve itibarını giderebilmesini anlatır. İnsanların sahip olduğu statünün bağımsız ve sonsuz olmadığını hatırlatır. Muiz ile birlikte öğrenilir; insanlara hakaret etmeyi veya onları küçük görmeyi meşrulaştırmaz."
+  },
+  {
+    "id": 27,
+    "isim": "Es-Semî",
+    "arapca": "السميع",
+    "kisaAnlam": "Her şeyi işiten.",
+    "ayrintiliAnlam": "Allah hiçbir sesin, sözün veya duanın dışında kalmadığı mutlak işitme sıfatına sahiptir. O'nun işitmesi kulak gibi bir organa veya mesafeye bağlı değildir. Basîr ile birlikte öğrenildiğinde işitme ve görme farkı kolayca hatırlanır."
+  },
+  {
+    "id": 28,
+    "isim": "El-Basîr",
+    "arapca": "البصير",
+    "kisaAnlam": "Her şeyi gören.",
+    "ayrintiliAnlam": "Allah açık veya gizli hiçbir hâlden habersiz değildir. İlâhî görme göz, ışık ve uzaklık gibi yaratılmışlara özgü şartlara bağlı değildir. Bu isim davranışlarımızda samimiyet ve sorumluluk bilincini hatırlatır."
+  },
+  {
+    "id": 29,
+    "isim": "El-Hakem",
+    "arapca": "الحكم",
+    "kisaAnlam": "Mutlak hüküm sahibi.",
+    "ayrintiliAnlam": "Allah hak ile bâtılı ayıran ve nihai hükmü verendir. O'nun hükmü eksik bilgiye veya dış baskıya dayanmaz. Hakîm ismiyle karıştırmamak için Hakem kelimesini hüküm, Hakîm kelimesini hikmet ile eşleştirebilirsin."
+  },
+  {
+    "id": 30,
+    "isim": "El-Adl",
+    "arapca": "العدل",
+    "kisaAnlam": "Mutlak adalet sahibi.",
+    "ayrintiliAnlam": "Allah zulümden münezzehtir; hüküm ve fiilleri adaletsizlikle nitelenmez. Adl ismi bu mutlak adaleti ifade eder. İnsanların her olayın bütün hikmetini görememesi, ilâhî adaletin yokluğu anlamına gelmez."
+  },
+  {
+    "id": 31,
+    "isim": "El-Latîf",
+    "arapca": "اللطيف",
+    "kisaAnlam": "İncelikleri bilen, lütufla muamele eden.",
+    "ayrintiliAnlam": "Latîf ismi en ince ve gizli hususların Allah tarafından bilinmesini, kullarına lütfunun zarif yollarla ulaşmasını ifade eder. Habîr ile bilgi bakımından yakın anlamlıdır. Lütuf bazen insanın fark etmediği sebepler aracılığıyla gerçekleşebilir."
+  },
+  {
+    "id": 32,
+    "isim": "El-Habîr",
+    "arapca": "الخبير",
+    "kisaAnlam": "Her şeyin iç yüzünden haberdar olan.",
+    "ayrintiliAnlam": "Allah yalnızca görüneni değil, varlık ve olayların bütün iç yönlerini de bilir. Habîr, hiçbir ayrıntının O'nun bilgisinden uzak kalmadığını vurgular. Alîm genel ilmi, Habîr ise her şeyin iç yüzünden haberdar olmayı öne çıkarır."
+  },
+  {
+    "id": 33,
+    "isim": "El-Halîm",
+    "arapca": "الحليم",
+    "kisaAnlam": "Cezalandırmakta acele etmeyen.",
+    "ayrintiliAnlam": "Allah kullarının hatalarını bilir ve onları cezalandırmaya gücü yeter; buna rağmen hikmetiyle mühlet verebilir. Halîm ismi bu hilmi ve acele etmeyişi anlatır. Verilen mühlet, hatanın önemsiz olduğu anlamına değil, dönüş imkânına işaret eder."
+  },
+  {
+    "id": 34,
+    "isim": "El-Azîm",
+    "arapca": "العظيم",
+    "kisaAnlam": "Sonsuz büyüklük ve azamet sahibi.",
+    "ayrintiliAnlam": "Allah'ın büyüklüğü maddî ölçülerle veya hacimle anlatılamaz. Azîm ismi O'nun eşsiz azametini ve ululuğunu ifade eder. İnsan kendi gücünün sınırlı olduğunu düşünerek bu manayı daha iyi kavrayabilir."
+  },
+  {
+    "id": 35,
+    "isim": "El-Gafûr",
+    "arapca": "الغفور",
+    "kisaAnlam": "Bağışlaması çok geniş olan.",
+    "ayrintiliAnlam": "Gafûr ismi Allah'ın günahları örtme ve bağışlama lütfunun büyüklüğünü ifade eder. Gaffâr ile aynı kökten gelir; öğrenme amacıyla Gaffârı tekrar tekrar bağışlama, Gafûru bağışlamanın genişliği ile ilişkilendirebilirsin. Bu ayrım kesin bir sınır değildir."
+  },
+  {
+    "id": 36,
+    "isim": "Eş-Şekûr",
+    "arapca": "الشكور",
+    "kisaAnlam": "Az iyiliğe çok karşılık veren.",
+    "ayrintiliAnlam": "Allah kullarının samimi iyiliklerini değersiz bırakmaz ve onlara lütfuyla karşılık verir. Şekûr ismi bu karşılığın bolluğunu anlatır. Allah'ın kullarına ihtiyaç duyduğu veya onlara borçlu olduğu anlamına gelmez."
+  },
+  {
+    "id": 37,
+    "isim": "El-Aliyy",
+    "arapca": "العلي",
+    "kisaAnlam": "Yücelikte eşi bulunmayan.",
+    "ayrintiliAnlam": "Allah bütün varlıklardan üstün ve her türlü eksiklikten yücedir. Bu yücelik, fiziksel yükseklik veya mekân ölçüsüyle sınırlanamaz. Aliyy ile Müteâlî anlam bakımından yakındır; ikisi de ilâhî yüceliği hatırlatır."
+  },
+  {
+    "id": 38,
+    "isim": "El-Kebîr",
+    "arapca": "الكبير",
+    "kisaAnlam": "Büyüklüğü sınırsız olan.",
+    "ayrintiliAnlam": "Kebîr Allah'ın mutlak büyüklüğünü dile getirir. Yaratılmışların büyüklüğü karşılaştırılabilir ve sınırlıdır; ilâhî büyüklük böyle ölçülemez. Azîm ve Celîl ile birlikte azamet ve ululuk anlamlarını hatırlatır."
+  },
+  {
+    "id": 39,
+    "isim": "El-Hafîz",
+    "arapca": "الحفيظ",
+    "kisaAnlam": "Her şeyi muhafaza eden.",
+    "ayrintiliAnlam": "Allah varlıkları kendi takdiriyle korur ve onların hâllerini bilir. Hafîz ismi muhafaza etme ve hiçbir şeyi gözden kaçırmama anlamlarıyla açıklanır. Bu isim tedbir almanın gereksiz olduğu veya hiçbir sıkıntı yaşanmayacağı anlamına gelmez."
+  },
+  {
+    "id": 40,
+    "isim": "El-Mukît",
+    "arapca": "المقيت",
+    "kisaAnlam": "Varlıkların ihtiyaçlarını karşılayan.",
+    "ayrintiliAnlam": "Mukît, gıda ve yaşamın sürdürülmesi için gerekli imkânları sağlama manasıyla ilişkilidir. Allah varlıkların ihtiyaçlarını bilir ve onları ayakta tutacak sebepleri yaratır. Rezzâk ile anlam yakınlığı vardır; Mukît özellikle besleyip yaşatma yönünü hatırlatır."
+  },
+  {
+    "id": 41,
+    "isim": "El-Hasîb",
+    "arapca": "الحسيب",
+    "kisaAnlam": "Hesaba çeken ve kullarına yeten.",
+    "ayrintiliAnlam": "Hasîb ismi Allah'ın her şeyi hesaba almasını ve kuluna yeterli olmasını ifade eder. Hiçbir davranış O'nun bilgisinden kaçmaz. Bu isim hem sorumluluk bilincini hem de Allah'a dayanmayı hatırlatır."
+  },
+  {
+    "id": 42,
+    "isim": "El-Celîl",
+    "arapca": "الجليل",
+    "kisaAnlam": "Ululuk ve azamet sahibi.",
+    "ayrintiliAnlam": "Celîl, Allah'ın üstün niteliklerini ve eşsiz ululuğunu ifade eder. Bu mana geçici insan makamlarından veya fiziksel ihtişamdan farklıdır. Zü'l-Celâli ve'l-İkrâm isminde de aynı celâl kökünü görebilirsin."
+  },
+  {
+    "id": 43,
+    "isim": "El-Kerîm",
+    "arapca": "الكريم",
+    "kisaAnlam": "Sonsuz cömertlik ve ikram sahibi.",
+    "ayrintiliAnlam": "Allah nimetlerini bol bol ihsan eden, lütuf ve şeref sahibidir. Kerîm ismi cömertliğin yanı sıra değer ve yücelik anlamlarını da taşır. Kul için bu manayı düşünmek şükür ve karşılık beklemeden iyilik yapmaya teşvik olabilir."
+  },
+  {
+    "id": 44,
+    "isim": "Er-Rakîb",
+    "arapca": "الرقيب",
+    "kisaAnlam": "Her şeyi sürekli gözeten.",
+    "ayrintiliAnlam": "Allah'ın gözetiminden hiçbir söz, davranış veya niyet uzak değildir. Rakîb ismi bu sürekli gözetimi ifade eder. Müheymin ve Hafîz ile yakın anlamlı olup özellikle gözetleme ve haberdar olma yönünü vurgular."
+  },
+  {
+    "id": 45,
+    "isim": "El-Mücîb",
+    "arapca": "المجيب",
+    "kisaAnlam": "Dualara karşılık veren.",
+    "ayrintiliAnlam": "Allah kendisine yönelen kulların dualarını işitir ve hikmetiyle karşılık verir. Karşılığın her zaman istenen biçimde ve zamanda gelmesi gerekmez. Mücîb ismi dua ile Allah'a yönelmeyi ve ümitli olmayı hatırlatır."
+  },
+  {
+    "id": 46,
+    "isim": "El-Vâsi",
+    "arapca": "الواسع",
+    "kisaAnlam": "İlmi ve rahmeti her şeyi kuşatan.",
+    "ayrintiliAnlam": "Vâsi ismi Allah'ın ilminin, rahmetinin ve lütfunun sınırlarla kuşatılamayacağını anlatır. Allah'ın ihsanı insanın imkânları gibi tükenmez. Bu genişlik maddî bir hacim değil, ilâhî kemalin sınırsızlığını ifade eder."
+  },
+  {
+    "id": 47,
+    "isim": "El-Hakîm",
+    "arapca": "الحكيم",
+    "kisaAnlam": "Her işi hikmetli olan.",
+    "ayrintiliAnlam": "Allah'ın bilgisi ve fiilleri hikmetle nitelenir; O'nun yaratması ve hükmü anlamsızlıkla açıklanmaz. İnsanlar bütün hikmetleri kavrayamayabilir. Hakem ile karıştırmamak için Hakîm ismini hikmet ve yerli yerince iş yapma ile hatırla."
+  },
+  {
+    "id": 48,
+    "isim": "El-Vedûd",
+    "arapca": "الودود",
+    "kisaAnlam": "Seven ve sevilmeye en layık olan.",
+    "ayrintiliAnlam": "Vedûd ismi ilâhî sevgi ve muhabbeti ifade eder. Allah'ın kullarına lütfu ile kulun Allah'a sevgisi bu isimle ilişkilendirilir. İlâhî sevgi, insana özgü duygusal ihtiyaç ve değişimlerle aynı şekilde düşünülmez."
+  },
+  {
+    "id": 49,
+    "isim": "El-Mecîd",
+    "arapca": "المجيد",
+    "kisaAnlam": "Şanı ve şerefi sonsuz olan.",
+    "ayrintiliAnlam": "Mecîd ismi Allah'ın yüce şanını, üstünlüğünü ve ikramının genişliğini ifade eder. O'nun şerefi başka bir varlığın takdirine bağlı değildir. Mâcid ile aynı kökten gelir; ikisinin ortak çağrışımı şan ve yüceliktir."
+  },
+  {
+    "id": 50,
+    "isim": "El-Bâis",
+    "arapca": "الباعث",
+    "kisaAnlam": "Ölüleri yeniden dirilten.",
+    "ayrintiliAnlam": "Allah ölümden sonra yeniden diriltmeye kadirdir. Bâis ismi diriltme ve gönderme anlamlarını taşır; özellikle âhirette dirilişi hatırlatır. Bu mana insanın hayatının yalnız dünya ile sınırlı olmadığı inancıyla ilişkilidir."
+  },
+  {
+    "id": 51,
+    "isim": "Eş-Şehîd",
+    "arapca": "الشهيد",
+    "kisaAnlam": "Her şeye şahit olan.",
+    "ayrintiliAnlam": "Allah bütün olaylara ve kulların hâllerine şahit olup hiçbir şey O'na gizli kalmaz. Şehîd ismi ilim ve şahitlik yönünü ifade eder. İnsanların şahitliği sınırlıdır; Allah'ın bilgisi başkasının bildirmesine bağlı değildir."
+  },
+  {
+    "id": 52,
+    "isim": "El-Hakk",
+    "arapca": "الحق",
+    "kisaAnlam": "Varlığı ve ilâhlığı mutlak gerçek olan.",
+    "ayrintiliAnlam": "Allah'ın varlığı ve ilâhlığı gerçektir, geçici veya hayalî değildir. Hakk ismi doğruluk, gerçeklik ve sabit olma manalarını içerir. Allah'ın vaadi ve hükmünün hak oluşunu da hatırlatır."
+  },
+  {
+    "id": 53,
+    "isim": "El-Vekîl",
+    "arapca": "الوكيل",
+    "kisaAnlam": "Kendisine güvenilip dayanılan.",
+    "ayrintiliAnlam": "Allah kulunun güvenip dayanabileceği nihai merci ve işlerinin gerçek hâkimidir. Tevekkül, insanın elinden geleni yapması ve sonucu Allah'a bırakmasıyla ilişkilidir. Vekîl ismi çabayı terk etmek değil, çabanın sınırlarını bilmeyi hatırlatır."
+  },
+  {
+    "id": 54,
+    "isim": "El-Kaviyy",
+    "arapca": "القوي",
+    "kisaAnlam": "Sınırsız güç sahibi.",
+    "ayrintiliAnlam": "Allah'ın kudreti zayıflık, yorgunluk veya tükenmeye tabi değildir. Kaviyy ismi mutlak kuvveti ifade eder. Metîn ile birlikte öğrenildiğinde Kaviyy gücü, Metîn ise bu gücün sarsılmazlığını hatırlatır."
+  },
+  {
+    "id": 55,
+    "isim": "El-Metîn",
+    "arapca": "المتين",
+    "kisaAnlam": "Kuvveti sarsılmaz olan.",
+    "ayrintiliAnlam": "Metîn ismi ilâhî kudretin sağlamlığını ve hiçbir güç karşısında zayıflamamasını dile getirir. Allah'ın fiillerinde yorulma veya güç kaybı düşünülmez. Kaviyy ile çok yakın anlamlıdır."
+  },
+  {
+    "id": 56,
+    "isim": "El-Veliyy",
+    "arapca": "الولي",
+    "kisaAnlam": "Müminlerin dostu ve yardımcısı.",
+    "ayrintiliAnlam": "Allah'ın velâyeti koruyuculuk, yakınlık ve yardım manalarını içerir. Özellikle iman edenlerin Allah'a güvenmesini ve O'nun rehberliğine yönelmesini hatırlatır. Bu yakınlık fiziksel mesafe anlamında değildir."
+  },
+  {
+    "id": 57,
+    "isim": "El-Hamîd",
+    "arapca": "الحميد",
+    "kisaAnlam": "Her türlü övgüye layık olan.",
+    "ayrintiliAnlam": "Allah bütün kemal sıfatlarıyla övgüye layıktır. Hamd, yalnızca alınan bir nimet karşılığındaki teşekkürden daha kapsamlıdır. Hamîd ismi Allah'ın kullar övse de övmese de övgüye layık olduğunu ifade eder."
+  },
+  {
+    "id": 58,
+    "isim": "El-Muhsî",
+    "arapca": "المحصي",
+    "kisaAnlam": "Her şeyi tek tek bilen ve sayan.",
+    "ayrintiliAnlam": "Allah varlıkların sayısını ve bütün ayrıntılarını eksiksiz bilir. Muhsî ismi bu kuşatıcı ve ayrıntılı bilgiye işaret eder. İnsanların saymaya, kayıt tutmaya ve hesaplamaya ihtiyaç duyması ilâhî bilgiye örnek alınmaz."
+  },
+  {
+    "id": 59,
+    "isim": "El-Mübdi",
+    "arapca": "المبدئ",
+    "kisaAnlam": "Yaratmayı ilk defa gerçekleştiren.",
+    "ayrintiliAnlam": "Mübdi ismi yaratılışı başlatma ve varlıkları ilk defa meydana getirme anlamını taşır. Allah yaratmak için önceden hazır bir örneğe ihtiyaç duymaz. Muîd ile birlikte ilk yaratılış ve yeniden yaratılış bağlantısı kurulabilir."
+  },
+  {
+    "id": 60,
+    "isim": "El-Muîd",
+    "arapca": "المعيد",
+    "kisaAnlam": "Yaratılmışları yeniden var eden.",
+    "ayrintiliAnlam": "Allah ilk defa yarattığı varlıkları yeniden yaratmaya da kadirdir. Muîd ismi bu geri döndürme ve yeniden meydana getirme manasını ifade eder. Mübdi ile birlikte özellikle ölümden sonraki dirilişi düşünmeye yardımcı olur."
+  },
+  {
+    "id": 61,
+    "isim": "El-Muhyî",
+    "arapca": "المحيي",
+    "kisaAnlam": "Hayat veren, dirilten.",
+    "ayrintiliAnlam": "Allah hayatı yaratır ve dilediği varlığa canlılık verir. Muhyî ismi hem hayatın başlangıcını hem yeniden diriltme kudretini düşündürür. Mümît ile birlikte yaşam ve ölümün Allah'ın kudreti altında olduğunu hatırlatır."
+  },
+  {
+    "id": 62,
+    "isim": "El-Mümît",
+    "arapca": "المميت",
+    "kisaAnlam": "Ölümü yaratan.",
+    "ayrintiliAnlam": "Allah hayatın son bulmasını da yaratır; yaratılmışların ömrü sınırlıdır. Mümît ismi ölüm üzerindeki ilâhî kudreti ifade eder. Bu mana insanın ölüme yol açan davranışlardaki sorumluluğunu veya tedbir alma yükümlülüğünü ortadan kaldırmaz."
+  },
+  {
+    "id": 63,
+    "isim": "El-Hayy",
+    "arapca": "الحي",
+    "kisaAnlam": "Daima diri olan.",
+    "ayrintiliAnlam": "Allah'ın hayatı başlangıç, son, uyku veya yorgunlukla sınırlı değildir. Hayy ismi O'nun ezelî ve ebedî hayat sıfatını ifade eder. Yaratılmışların hayatı ise Allah'a bağlıdır ve geçicidir."
+  },
+  {
+    "id": 64,
+    "isim": "El-Kayyûm",
+    "arapca": "القيوم",
+    "kisaAnlam": "Her şeyin varlığını ayakta tutan.",
+    "ayrintiliAnlam": "Allah var olmak için hiçbir şeye ihtiyaç duymaz; diğer varlıklar ise varlıklarını sürdürmede O'na muhtaçtır. Kayyûm ismi bu kendi kendine kaim olma ve varlıkları ayakta tutma manasını taşır. Hayy ile birlikte Âyetü'l-Kürsî'de yer alır."
+  },
+  {
+    "id": 65,
+    "isim": "El-Vâcid",
+    "arapca": "الواجد",
+    "kisaAnlam": "Hiçbir şeyden mahrum olmayan.",
+    "ayrintiliAnlam": "Vâcid ismi Allah'ın hiçbir eksiklik ve yoksunluk taşımadığını, dilediği şeyi gerçekleştirmekte âciz kalmadığını ifade eder. İnsanların arayıp bulmaya ihtiyaç duyması ilâhî manaya taşınmaz. Ganiyy ismiyle ihtiyaçsızlık bakımından yakın düşünülebilir."
+  },
+  {
+    "id": 66,
+    "isim": "El-Mâcid",
+    "arapca": "الماجد",
+    "kisaAnlam": "Yüce şan ve cömertlik sahibi.",
+    "ayrintiliAnlam": "Mâcid ismi Allah'ın şeref, yücelik ve ihsan bakımından eşsizliğini anlatır. Mecîd ile ortak kökten gelir ve yakın anlam taşır. Ezberde Mâcid ve Mecîd arasındaki ses farkına dikkat etmek, sırayı karıştırmamaya yardımcı olur."
+  },
+  {
+    "id": 67,
+    "isim": "El-Vâhid",
+    "arapca": "الواحد",
+    "kisaAnlam": "Bir olan, ortağı bulunmayan.",
+    "ayrintiliAnlam": "Allah ilâhlığında, zatında ve ilâhî niteliklerinde ortağı olmayan tek ilahtır. Vâhid ismi tevhid inancını ifade eder. Buradaki birlik, aynı türden varlıklar arasında sayısal bir birlik değildir."
+  },
+  {
+    "id": 68,
+    "isim": "Es-Samed",
+    "arapca": "الصمد",
+    "kisaAnlam": "Herkesin muhtaç olduğu, hiçbir şeye muhtaç olmayan.",
+    "ayrintiliAnlam": "Allah bütün varlıkların ihtiyaçları için yöneldiği, kendisi ise hiçbir varlığa ihtiyaç duymayan yüce mercidir. Samed ismi İhlâs suresinde yer alır. Yaratılmışların birbirine bağımlılığı ile Allah'ın mutlak ihtiyaçsızlığı arasındaki farkı hatırlatır."
+  },
+  {
+    "id": 69,
+    "isim": "El-Kâdir",
+    "arapca": "القادر",
+    "kisaAnlam": "Her şeye gücü yeten.",
+    "ayrintiliAnlam": "Allah'ın kudreti bütün mümkün varlık ve fiilleri kuşatır; hiçbir yaratılmış güç O'nu âciz bırakamaz. Kâdir ismi bu kudreti ifade eder. Muktedir ile aynı kökten olup ona yakın anlam taşır."
+  },
+  {
+    "id": 70,
+    "isim": "El-Muktedir",
+    "arapca": "المقتدر",
+    "kisaAnlam": "Kudretiyle her şeye hükmeden.",
+    "ayrintiliAnlam": "Muktedir ismi ilâhî kudretin tamlığını ve etkinliğini vurgular. Allah'ın dilediğini gerçekleştirebilmesi başka bir güce bağlı değildir. Kâdir ile öğrenildiğinde ortak kudret kökü ezberi kolaylaştırır; manaları bütünüyle birbirinden ayrı değildir."
+  },
+  {
+    "id": 71,
+    "isim": "El-Mukaddim",
+    "arapca": "المقدم",
+    "kisaAnlam": "Dilediğini öne alan.",
+    "ayrintiliAnlam": "Allah dilediği şeyin zamanını veya derecesini hikmetiyle öne alabilir. Mukaddim ismi takdim etmek, önceye almak anlamını taşır. Muahhir ile birlikte öğrenilir; insan kendi değerlendirmesini kesin ilâhî tercih olarak sunmamalıdır."
+  },
+  {
+    "id": 72,
+    "isim": "El-Muahhir",
+    "arapca": "المؤخر",
+    "kisaAnlam": "Dilediğini geriye bırakan.",
+    "ayrintiliAnlam": "Muahhir, bir şeyin zamanını veya konumunu geri bırakmayı ifade eder. Allah'ın takdiri insanın beklentilerine bağlı değildir. Mukaddim ile birlikte bu iki isim öne alma ve sonraya bırakma karşıtlığıyla hatırlanabilir."
+  },
+  {
+    "id": 73,
+    "isim": "El-Evvel",
+    "arapca": "الأول",
+    "kisaAnlam": "Varlığının başlangıcı olmayan.",
+    "ayrintiliAnlam": "Allah'ın varlığı ezelîdir; O'ndan önce O'nu var eden bir sebep bulunmaz. Evvel ismi yaratılmışların başlangıçlı olmasıyla Allah'ın başlangıçsızlığı arasındaki farkı gösterir. Âhir ile birlikte ezberlenmesi kolaydır."
+  },
+  {
+    "id": 74,
+    "isim": "El-Âhir",
+    "arapca": "الآخر",
+    "kisaAnlam": "Varlığının sonu olmayan.",
+    "ayrintiliAnlam": "Allah'ın varlığı sona ermez ve yok olmaz. Âhir ismi bu ebedîliği ifade eder. Evvel başlangıçsızlığı, Âhir sonsuzluğu hatırlatır; Allah'ın zaman içindeki bir varlık gibi düşünülmesi anlamına gelmez."
+  },
+  {
+    "id": 75,
+    "isim": "Ez-Zâhir",
+    "arapca": "الظاهر",
+    "kisaAnlam": "Varlığının delilleri apaçık olan.",
+    "ayrintiliAnlam": "Allah'ın varlığına ve kudretine işaret eden deliller yaratılmışlar üzerinden düşünülebilir. Zâhir ismi ayrıca üstün ve hâkim olma manalarıyla da açıklanır. Bu isim Allah'ın fiziksel biçimde görünen bir cisim olduğu anlamına gelmez."
+  },
+  {
+    "id": 76,
+    "isim": "El-Bâtın",
+    "arapca": "الباطن",
+    "kisaAnlam": "Zatı duyularla kavranamayan.",
+    "ayrintiliAnlam": "Allah'ın zatı insanın duyuları ve sınırlı kavrayışıyla kuşatılamaz. Bâtın ismi gizlilik ve her şeyin iç yüzüne vâkıf olma manalarıyla ilişkilendirilir. Zâhir ile birlikte düşünülür; delillerinin açıklığı zatının bütünüyle kavranabilmesi demek değildir."
+  },
+  {
+    "id": 77,
+    "isim": "El-Vâlî",
+    "arapca": "الوالي",
+    "kisaAnlam": "Bütün varlıkları yönetip hükmeden.",
+    "ayrintiliAnlam": "Allah bütün yaratılmışların yönetim ve hâkimiyet sahibidir. Vâlî ismi işlerin idaresi anlamını öne çıkarır. Veliyy ile ses bakımından benzese de ezberde Vâlîyi yönetim, Veliyyi dostluk ve koruma ile ilişkilendirebilirsin."
+  },
+  {
+    "id": 78,
+    "isim": "El-Müteâlî",
+    "arapca": "المتعالي",
+    "kisaAnlam": "Her türlü noksanlıktan yüce olan.",
+    "ayrintiliAnlam": "Allah yaratılmışlara özgü sınırlamaların ve eksikliklerin üzerindedir. Müteâlî ismi bu mutlak aşkınlığı ve yüceliği ifade eder. Aliyy ve Mütekebbir ile anlam yakınlığı vardır; ilâhî yücelik fiziksel yükseklik değildir."
+  },
+  {
+    "id": 79,
+    "isim": "El-Berr",
+    "arapca": "البر",
+    "kisaAnlam": "İyiliği ve ihsanı bol olan.",
+    "ayrintiliAnlam": "Berr ismi Allah'ın kullarına yönelik iyilik ve lütfunu dile getirir. Nimet vermesi, merhameti ve bağışlaması bu manayla ilişkilendirilir. Kul için bu ismi hatırlamak iyilik ve şükür bilincini geliştirmeye vesile olabilir."
+  },
+  {
+    "id": 80,
+    "isim": "Et-Tevvâb",
+    "arapca": "التواب",
+    "kisaAnlam": "Tövbeleri kabul eden.",
+    "ayrintiliAnlam": "Allah hatasından dönüp kendisine yönelen kullarının tövbelerini kabul edendir. Tevvâb ismi hem tövbeye yönelme imkânını hem bağışlanma ümidini düşündürür. Samimi tövbe hatayı sürdürmeyi değil, ondan vazgeçmeyi ve düzeltmeyi gerektirir."
+  },
+  {
+    "id": 81,
+    "isim": "El-Müntakim",
+    "arapca": "المنتقم",
+    "kisaAnlam": "Suçluları adaletiyle cezalandıran.",
+    "ayrintiliAnlam": "Müntakim ismi Allah'ın zulüm ve kötülüğe karşı adaletiyle karşılık verme kudretini ifade eder. İlâhî ceza insana özgü kin veya öfke ile karıştırılmamalıdır. Bu mana Allah'ın rahmeti, hikmeti ve adaletiyle birlikte düşünülür."
+  },
+  {
+    "id": 82,
+    "isim": "El-Afüvv",
+    "arapca": "العفو",
+    "kisaAnlam": "Günahları silip affeden.",
+    "ayrintiliAnlam": "Afüvv ismi affetme, kusurun izini giderme anlamlarını taşır. Gafûr ile yakın anlamlıdır; ezberde Gafûru bağışlama, Afüvvü silip affetme vurgusuyla hatırlayabilirsin. Bu isim Allah'ın affına yönelmeyi ve ümitsizliğe kapılmamayı düşündürür."
+  },
+  {
+    "id": 83,
+    "isim": "Er-Raûf",
+    "arapca": "الرؤوف",
+    "kisaAnlam": "Şefkati ve merhameti çok olan.",
+    "ayrintiliAnlam": "Raûf, derin şefkat ve incelikli merhameti ifade eder. Rahmân ve Rahîm ile yakın anlam taşır; ezberde Raûf için şefkat kelimesi iyi bir çağrışım olabilir. Allah'a nispet edilen şefkat yaratılmışlara özgü zayıflık anlamına gelmez."
+  },
+  {
+    "id": 84,
+    "isim": "Mâlikü'l-Mülk",
+    "arapca": "مالك الملك",
+    "kisaAnlam": "Bütün mülkün gerçek sahibi.",
+    "ayrintiliAnlam": "Bütün hükümranlık ve mülkiyet nihai olarak Allah'a aittir. İnsanların mülkiyeti geçici ve sınırlıdır. Melik ile ilişkili bu isim, mülkün bütünüyle Allah'a ait oluşunu ve O'nun dilediğine imkân vermesini vurgular."
+  },
+  {
+    "id": 85,
+    "isim": "Zü'l-Celâli ve'l-İkrâm",
+    "arapca": "ذو الجلال والإكرام",
+    "kisaAnlam": "Azamet ve ikram sahibi.",
+    "ayrintiliAnlam": "Bu birleşik isim Allah'ın celâlini, yani ululuğunu, ve ikramını, yani lütuf ve cömertliğini birlikte ifade eder. Allah'ı tanırken yücelik ve merhamet yönlerini birlikte düşünmeye yardımcı olur. Celîl ve Kerîm isimleriyle bağlantı kurabilirsin."
+  },
+  {
+    "id": 86,
+    "isim": "El-Muksit",
+    "arapca": "المقسط",
+    "kisaAnlam": "Adaletle hükmeden, hakkı yerine getiren.",
+    "ayrintiliAnlam": "Muksit ismi hakların gözetilmesi ve adaletle hükmedilmesi manasını taşır. Allah hiçbir kimseye zulmetmez. Adl ile yakın anlamlıdır; Muksit adaletin hüküm ve fiillerde gerçekleşmesi yönünü hatırlatır."
+  },
+  {
+    "id": 87,
+    "isim": "El-Câmi",
+    "arapca": "الجامع",
+    "kisaAnlam": "Dilediklerini bir araya toplayan.",
+    "ayrintiliAnlam": "Allah dilediği varlıkları ve olayları bir araya getirmeye kadirdir. Câmi ismi özellikle insanların âhirette toplanmasını da düşündürür. Kelimenin toplamak anlamı, cami kelimesinin köküyle bağlantılıdır."
+  },
+  {
+    "id": 88,
+    "isim": "El-Ganiyy",
+    "arapca": "الغني",
+    "kisaAnlam": "Hiçbir şeye ihtiyaç duymayan.",
+    "ayrintiliAnlam": "Allah'ın varlığı, kudreti ve kemali hiçbir başka varlığa bağlı değildir. Ganiyy ismi mutlak ihtiyaçsızlığı ifade eder; maddî zenginlik anlamına indirgenemez. İnsanların ibadeti Allah'ın ihtiyacını karşılamaz, kulların kendi iyiliği içindir."
+  },
+  {
+    "id": 89,
+    "isim": "El-Muğnî",
+    "arapca": "المغني",
+    "kisaAnlam": "Dilediğine zenginlik ve yeterlilik veren.",
+    "ayrintiliAnlam": "Allah kullarına maddî veya mânevî yeterlilik ve imkân bahşedebilir. Muğnî ismi ihtiyaç giderme ve zenginleştirme yönünü ifade eder. Ganiyy Allah'ın ihtiyaçsızlığını, Muğnî ise kullarına yeterlilik vermesini hatırlatır."
+  },
+  {
+    "id": 90,
+    "isim": "El-Mâni",
+    "arapca": "المانع",
+    "kisaAnlam": "Dilediği şeyin gerçekleşmesini engelleyen.",
+    "ayrintiliAnlam": "Allah dilediği bir olayın gerçekleşmesini hikmetiyle engelleyebilir. Mâni ismi bu önleme ve alıkoyma manasını ifade eder. Her engelin nedenini bildiğimizi iddia etmeden, insanın tedbir ve sorumluluğunu koruyarak anlaşılmalıdır."
+  },
+  {
+    "id": 91,
+    "isim": "Ed-Dârr",
+    "arapca": "الضار",
+    "kisaAnlam": "Hikmetiyle zarar ve sıkıntıyı takdir eden.",
+    "ayrintiliAnlam": "Allah'ın kudreti zarar ve sıkıntı içeren olayları da kuşatır. Dârr ismi bu manayı ifade eder; kötülüğe razı olmak veya haksızlık etmek anlamına gelmez. Nâfi ile birlikte, Allah'ın adalet ve hikmetinden ayrılmadan düşünülür."
+  },
+  {
+    "id": 92,
+    "isim": "En-Nâfi",
+    "arapca": "النافع",
+    "kisaAnlam": "Fayda ve hayır ihsan eden.",
+    "ayrintiliAnlam": "Allah fayda veren sebepleri ve nimetleri yaratır. Nâfi ismi bu fayda ve yarar verme manasını taşır. Dârr ile birlikte ezberlenebilir; insanın yararlı işler yapma ve zarardan kaçınma sorumluluğu devam eder."
+  },
+  {
+    "id": 93,
+    "isim": "En-Nûr",
+    "arapca": "النور",
+    "kisaAnlam": "Âlemleri aydınlatan, nurun kaynağı.",
+    "ayrintiliAnlam": "Nûr ismi Allah'ın aydınlatma, hakikati ortaya koyma ve hidayet verme manalarıyla açıklanır. Kur'an'da Nûr suresinin 35. ayeti bu isimle ilişkilidir. İlâhî nur, yaratılmış fiziksel ışığa indirgenmemelidir."
+  },
+  {
+    "id": 94,
+    "isim": "El-Hâdî",
+    "arapca": "الهادي",
+    "kisaAnlam": "Doğru yolu gösteren.",
+    "ayrintiliAnlam": "Allah insanlara hakikati tanıma ve doğruya yönelme imkânı verir. Hâdî ismi hidayet ve rehberlik manasını taşır. İnsanların seçim ve sorumlulukları da bu anlayış içinde korunur; doğru yolu arama ve öğrenme önemlidir."
+  },
+  {
+    "id": 95,
+    "isim": "El-Bedî",
+    "arapca": "البديع",
+    "kisaAnlam": "Benzersiz ve örneksiz yaratan.",
+    "ayrintiliAnlam": "Allah gökleri ve yeri önceden mevcut bir örneğe ihtiyaç duymadan yaratandır. Bedî ismi yaratmanın eşsizliğini ve özgünlüğünü vurgular. Hâlık ve Mübdi ile yakın anlamlıdır; örneksizlik kelimesi ezber için ayırt edici olabilir."
+  },
+  {
+    "id": 96,
+    "isim": "El-Bâkî",
+    "arapca": "الباقي",
+    "kisaAnlam": "Varlığı sonsuza dek devam eden.",
+    "ayrintiliAnlam": "Yaratılmışların varlıkları geçicidir; Allah'ın varlığı ise yok oluşa tabi değildir. Bâkî ismi bu kalıcılığı ve ebedîliği ifade eder. Âhir ile yakın anlam taşır; insanın geçici nimetlere mutlak bağlılık geliştirmemesini düşündürür."
+  },
+  {
+    "id": 97,
+    "isim": "El-Vâris",
+    "arapca": "الوارث",
+    "kisaAnlam": "Her şeyin sonunda kendisine kaldığı gerçek malik.",
+    "ayrintiliAnlam": "İnsanların mülkleri ve sahiplikleri son bulduğunda Allah'ın hükümranlığı devam eder. Vâris ismi bu nihai ve kalıcı mülkiyeti ifade eder. Allah'ın mülk edinmek için bir başkasının ölümüne veya mirasına ihtiyaç duyması söz konusu değildir."
+  },
+  {
+    "id": 98,
+    "isim": "Er-Reşîd",
+    "arapca": "الرشيد",
+    "kisaAnlam": "Doğruya yönelten, işleri hikmetli olan.",
+    "ayrintiliAnlam": "Reşîd ismi doğru yönlendirme ve işleri hikmetle yürütme anlamlarıyla açıklanır. Allah'ın rehberliği yanlış bilgiye veya bir başkasının öğretmesine dayanmaz. Hâdî ve Hakîm isimleriyle anlam bağlantısı kurulabilir."
+  },
+  {
+    "id": 99,
+    "isim": "Es-Sabûr",
+    "arapca": "الصبور",
+    "kisaAnlam": "Cezalandırmakta acele etmeyen, mühlet veren.",
+    "ayrintiliAnlam": "Allah kullarının hatalarını bilir ve onları cezalandırmaya gücü yeter, fakat hikmeti gereği acele etmeyebilir. Sabûr ismi bu mühlet ve acele etmeme manasını ifade eder. Halîm ile yakın anlamlıdır; insana özgü çaresizlik veya katlanma zorunluluğu anlamına gelmez."
+  }
+]
