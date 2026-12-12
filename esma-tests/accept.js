@@ -82,7 +82,7 @@ async function learnLesson(page,good=true){
   await page.evaluate(()=>{localStorage.clear();localStorage.setItem('esma-rehberim-sirali-v1','7')});await page.goto(URL);await page.reload();
   t('6f eski sayaç: öğrenildi sayılmıyor, kontrol bekliyor',await page.evaluate(()=>window.__esma.S.learned===0&&window.__esma.S.checkpoint&&window.__esma.S.checkpoint.upto===7));
   // 7
-  await page.goto(URL);t('7 YouTube tam URL, yeni sekme',await page.getAttribute('a.yt','href')==='https://www.youtube.com/results?search_query=Mustafa+%C3%96zcan+G%C3%BCne%C5%9Fdo%C4%9Fdu'&&await page.getAttribute('a.yt','target')==='_blank');
+  await page.goto(URL);t('7 YouTube tam URL, yeni sekme',await page.getAttribute('a.yt','href')==='https://youtu.be/PXEktGtb86I'&&await page.getAttribute('a.yt','target')==='_blank');
   // 8
   let ovf=[];for(const r of ['','learn','list','review','quiz','stats','settings']){await page.goto(URL+'#/'+r);const w=await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth);if(w>0)ovf.push(r+':'+w)}
   t('8a mobilde yatay taşma yok',!ovf.length,ovf.join());

@@ -3,7 +3,7 @@
 const D=window.ESMA_DATA,N=D.length,DAY=864e5,MIN=6e4;
 const INT=[10*MIN/DAY,1,3,7,14,30];            // tekrar aralıkları (gün): ders içi ~10 dk, 1, 3, 7, 14, 30
 const KEY='esma-rehberim-v2',OLD='esma-rehberim-sirali-v1';
-const YT='https://www.youtube.com/results?search_query=Mustafa+%C3%96zcan+G%C3%BCne%C5%9Fdo%C4%9Fdu';
+const YT='https://youtu.be/PXEktGtb86I';
 const NOTE='Kaynak: başlangıç verisi (özet). Arapça yazım, anlam ve benzer isim farkları Diyanet / TDV İslâm Ansiklopedisi ile henüz bağımsız doğrulanmadı; kısa anlam tüm manaları kapsamaz.';
 const byId=id=>D[id-1];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -93,7 +93,7 @@ const arabic=(t,c='ar-s')=>`<div class="${c}" lang="ar" dir="rtl">${esc(t)}</div
 const badge=id=>{const s=status(id);return `<span class="badge s-${slug(s).replace(/ /g,'-')}">${s}</span>`};
 const pct=()=>Math.round(100*S.learned/N);
 const progressBar=(v,m,l)=>`<div class="progress" role="progressbar" aria-label="${l}" aria-valuemin="0" aria-valuemax="${m}" aria-valuenow="${v}"><span style="width:${100*v/m}%"></span></div>`;
-const ytBtn=()=>`<a class="btn yt" href="${YT}" target="_blank" rel="noopener noreferrer" data-yt><span aria-hidden="true">▶</span> Mustafa Özcan Güneşdoğdu – YouTube’da dinle</a>`;
+const ytBtn=()=>`<a class="btn yt" href="${YT}" target="_blank" rel="noopener noreferrer" data-yt><span aria-hidden="true">▶</span> YouTube’da dinle</a>`;
 const pos=id=>pad(id);
 function applyTheme(){const t=S.settings.theme,r=document.documentElement;if(t==='system')r.removeAttribute('data-theme');else r.setAttribute('data-theme',t)}
 function nameCard(id,{meaning=true,detail=false}={}){const d=byId(id);
@@ -220,7 +220,7 @@ function home(){
   <section class="card"><h2>Öğrenme yolu</h2>${progressBar(L,N,'Genel ilerleme')}<p class="muted" style="margin-top:0">%${pct()} · her adım kaydedilir, cihazında saklanır.</p>${pathMap()}</section>
   <section class="card"><details><summary>Öğrenilenler (${L})</summary><p class="chipsl">${learnedChips||'Henüz yok.'}</p></details><details><summary>Henüz öğrenilmeyenler (${N-L})</summary><p class="chipsl">${restChips||'Hepsi tamam.'}</p></details></section>
   <section class="card"><h2>Rozetler</h2><div class="badges">${badges().map(x=>`<span class="bdg ${x[2]?'on':''}" title="${x[1]}"><span aria-hidden="true">${x[0]}</span>${x[1]}<span class="sr">${x[2]?' (kazanıldı)':' (kilitli)'}</span></span>`).join('')}</div></section>
-  <section class="card"><small>İsimlerin sırası yaygın bir tertiptir; dinen zorunlu tek tertip olduğu iddia edilmez. Kısa anlamlar bütün manaları kapsamaz. Transliterasyon doğru Arapça telaffuzun yerine geçmez. Ses kaydı yoktur; YouTube bağlantısı arama sonuçlarını açar.</small></section>`);
+  <section class="card"><small>İsimlerin sırası yaygın bir tertiptir; dinen zorunlu tek tertip olduğu iddia edilmez. Kısa anlamlar bütün manaları kapsamaz. Transliterasyon doğru Arapça telaffuzun yerine geçmez. Uygulamada ses kaydı yoktur; dinleme düğmesi YouTube’daki bir videoyu açar (internet gerekir).</small></section>`);
   if(!persist)app.insertAdjacentHTML('afterbegin','<p class="warn card">Tarayıcı kaydı kullanılamıyor; ilerleme yalnızca bu oturumda tutulur.</p>')}
 
 function list(){
@@ -342,7 +342,7 @@ function settings(){
   <label for="imp">İçe aktarılacak JSON veya eski sayaç</label><textarea id="imp" rows="4" spellcheck="false"></textarea><div class="row"><button data-act="im" class="primary">İçe aktar</button><label class="btn" style="margin:0">Dosyadan seç<input id="file" type="file" accept="application/json,.json" class="sr"></label></div><p id="msg" role="status"></p></div>
   <div class="card"><h2>Sıfırla</h2><button data-act="rs" style="color:var(--bad);border-color:var(--bad)">Tüm ilerlemeyi sıfırla</button></div>
   <div class="card"><h2>Hatırlatma ve eşitleme</h2><p class="muted">Bu sürümde hatırlatma bildirimi ve cihazlar arası otomatik eşitleme yoktur (hesap ve sunucu gerektirir); manuel dışa/içe aktarma kullanılabilir. Reklam ve izleme yoktur.</p></div>
-  <div class="card"><h2>Hakkında ve kaynaklar</h2><p class="muted">${NOTE} Bu ürün başlangıç içeriğini kullanır; ayet, hadis, meal veya ses kaydı içermez. 1–99 sırası yaygın bir tertiptir. YouTube bağlantısı bir arama sonucudur, tek bir kayıt değildir ve internet gerektirir.</p></div>`,
+  <div class="card"><h2>Hakkında ve kaynaklar</h2><p class="muted">${NOTE} Bu ürün başlangıç içeriğini kullanır; ayet, hadis, meal veya ses kaydı içermez. 1–99 sırası yaygın bir tertiptir. Dinleme düğmesi YouTube’daki bir videoyu açar ve internet gerektirir.</p></div>`,
   {d(b){S.settings.daily=+b.dataset.v;save();settings()},t(b){S.settings.theme=b.dataset.v;applyTheme();save();settings()},h(){S.settings.hide=!S.settings.hide;save();settings()},
    ex(){download('esma-rehberim-yedek-'+ymd(Date.now())+'.json',JSON.stringify(S,null,1))},
    cp(){const t=JSON.stringify(S);(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>msg('Panoya kopyalandı.'),()=>{$('#imp').value=t;$('#imp').select();msg('Kopyalama izni yok; metin kutuya yazıldı, elle kopyalayabilirsin.')})},
