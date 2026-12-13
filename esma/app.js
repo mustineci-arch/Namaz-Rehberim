@@ -216,7 +216,7 @@ function home(){
   :L>=N?`<section class="card hl"><h2>99 isim tamamlandı 🌙</h2><p>Tekrar ve sınav devam eder; ilerleme 99'u aşmaz.</p><a class="btn primary" href="#/review">Tekrara git</a></section>`
   :`<section class="card hl"><h2>${met?'Bir ders daha?':'Sıradaki ders'}</h2><p style="margin:0"><strong>${pos(a)}–${pos(b)}</strong> · ${Array.from({length:b-a+1},(_,i)=>esc(byId(a+i).isim)).join(', ')}</p><p class="muted">${met?'Günlük hedefi tamamladın. Günde istediğin kadar ders yapabilirsin; çok hızlı gidersen tekrar yükü artar.':`Hedef: günde ${goal} yeni isim (${goal-td.n} kaldı). İstediğin kadar fazla ders yapabilirsin.`}</p><a class="btn primary" href="#/learn" style="width:100%">${met?'Yeni ders başlat':'Derse başla'}</a></section>`}
   <div class="grid3"><a class="stat" href="#/stats"><b>${L}</b>Öğrenilen</a><a class="stat ${due?'alert':''}" href="#/review"><b>${due}</b>Tekrar zamanı${hard?` · ${hard} zor`:''}</a><a class="stat" href="#/learn"><b>${N-L}</b>Kalan</a></div>
-  <div class="row">${ytBtn()}<a class="btn" href="#/sync">🎬 Canlı takip (videoyla senkron)</a><a class="btn" href="#/follow">📄 99 isim çizelgesi</a></div>
+  <div class="row">${ytBtn()}<a class="btn" href="#/listen">🔁 Bugünün isimlerini dinle</a><a class="btn" href="#/sync">🎬 Canlı takip (videoyla senkron)</a><a class="btn" href="#/follow">📄 99 isim çizelgesi</a></div>
   <section class="card"><h2>Öğrenme yolu</h2>${progressBar(L,N,'Genel ilerleme')}<p class="muted" style="margin-top:0">%${pct()} · her adım kaydedilir, cihazında saklanır.</p>${pathMap()}</section>
   <section class="card"><details><summary>Öğrenilenler (${L})</summary><p class="chipsl">${learnedChips||'Henüz yok.'}</p></details><details><summary>Henüz öğrenilmeyenler (${N-L})</summary><p class="chipsl">${restChips||'Hepsi tamam.'}</p></details></section>
   <section class="card"><h2>Rozetler</h2><div class="badges">${badges().map(x=>`<span class="bdg ${x[2]?'on':''}" title="${x[1]}"><span aria-hidden="true">${x[0]}</span>${x[1]}<span class="sr">${x[2]?' (kazanıldı)':' (kilitli)'}</span></span>`).join('')}</div></section>
@@ -245,7 +245,7 @@ function learn(){
   const due=dueIds().filter(x=>!tail.includes(x)).slice(0,20);
   view(`<h1>Bugünün dersi</h1><div class="card hl"><p>Yeni isimler:</p><ul class="plain">${group.map(id=>`<li><strong>${pos(id)}</strong> ${esc(byId(id).isim)}</li>`).join('')}</ul>
   <p class="muted">Adımlar: ${due.length?`Geçmiş tekrar (${due.length}) → `:''}${tail.length?'Zincir tekrar → ':''}Yeni isim kartları → Blok sınavı. Blok sınavını geçmeden sonraki isimler açılmaz.</p><p><strong>Bu dersteki isim sayısı:</strong></p><div class="row" role="radiogroup" aria-label="Ders büyüklüğü">${[2,3,5,10,15,20].map(n=>`<button data-act="sz" data-v="${n}" role="radio" aria-checked="${S.settings.daily===n}" class="${S.settings.daily===n?'primary':''}">${n}</button>`).join('')}</div><p class="muted">${todayDone()?'Bugün zaten ders yaptın; istediğin kadar devam edebilirsin. ':''}Günde birden fazla ders serbest; her ders blok sınavıyla doğrulanır. Çok isim = daha çok tekrar.</p>
-  <button class="primary" data-act="go" style="width:100%">Dersi başlat</button></div><div class="row">${ytBtn()}</div>`,
+  <button class="primary" data-act="go" style="width:100%">Dersi başlat</button><a class="btn" href="#/listen" style="width:100%;margin-top:8px">🔁 Bu isimleri önce videodan dinle</a></div><div class="row">${ytBtn()}</div>`,
   {sz(b){S.settings.daily=+b.dataset.v;save();learn()},go(){
     const step3=()=>cards(group,()=>block());
     const step2=()=>tail.length?recall(tail,{mode:'next',title:'Zincir tekrar',onDone:step3}):step3();
@@ -491,10 +491,66 @@ function sync(){
   cleanup=()=>{clearInterval(tick);document.removeEventListener('visibilitychange',vis);try{wl&&wl.release()}catch(e){}destroy()};
   draw();attach()}
 
+/* ---------- Bugünün isimlerini videodan tekrar tekrar dinle ---------- */
+function listen(){
+  touch('listen');
+  const Y=syncLoad(),times=Y.t[Y.vid]||[],L=S.learned,daily=S.settings.daily,td=todayLog();
+  let lo=Math.min(N,L+1),hi=Math.min(N,L+daily);if(L>=N){lo=Math.max(1,N-daily+1);hi=N}
+  let P={};try{P=JSON.parse(localStorage.getItem('esma-listen-v1')||'{}')}catch(e){}
+  let reps=[5,10,0].includes(P.reps)?P.reps:5,gap=[0,2,5].includes(P.gap)?P.gap:2,rate=[1,0.75,0.5].includes(P.rate)?P.rate:1;
+  let focus=0,count=0,running=false,waiting=false,ignore=0,player=null,timer=null,gapT=null,lastIdx=-2,msg='';
+  const store2=()=>{try{localStorage.setItem('esma-listen-v1',JSON.stringify({reps,gap,rate}))}catch(e){}};
+  const now=()=>{try{return player.getCurrentTime()}catch(e){return 0}};
+  function seg(){const s=focus||lo,e=focus||hi;if(times[s-1]===undefined)return null;const start=times[s-1];let end=times[e];
+    if(end===undefined){let d=0;try{d=player.getDuration()||0}catch(x){}end=d?Math.min(d,start+8):start+8}return {start,end:Math.max(end,start+1)}}
+  const idxAt=t=>{let r=-1;for(let i=0;i<times.length;i++){if(times[i]<=t)r=i;else break}return r};
+  function paintName(){const box=$('#lbig');if(!box)return;let i=idxAt(now());if(!running||i<lo-1||i>hi-1)i=(focus||lo)-1;if(i===lastIdx)return;lastIdx=i;const d=byId(i+1);
+    box.innerHTML=`<p class="sy-hint">${i+1} / ${N}</p><div class="sy-ar" lang="ar" dir="rtl">${esc(d.arapca)}</div><div class="sy-tr">${esc(d.isim)}</div><p class="sy-m">${esc(d.kisaAnlam)}</p>`}
+  function status(){const s=$('#lst');if(s)s.textContent=msg||(running?(waiting?'Kısa ara…':`Tekrar ${Math.min(count+1,reps||count+1)}${reps?' / '+reps:''}`):'Hazır')}
+  function go(){const s=seg();if(!s)return;try{player.setPlaybackRate(rate);player.seekTo(s.start,true);player.playVideo()}catch(e){}ignore=Date.now()+700;waiting=false;status()}
+  function stop(text){running=false;waiting=false;clearTimeout(gapT);try{player.pauseVideo()}catch(e){}msg=text||'';status();const b=$('[data-act=go]');if(b)b.textContent='▶ Dinlemeyi başlat'}
+  function body(){
+    const tooFew=times.length<lo;
+    const b=$('#lbody');if(!b)return;
+    b.innerHTML=`${tooFew?`<p class="fb no" role="alert">Bu isimler için videoda zaman işareti yok (işaretli: ${times.length}/99). “Canlı takip → Zamanla” bölümünde işaretle.</p>`:''}
+    <div class="card"><p style="margin:0"><strong>Dinlenecek aralık: ${lo === hi?lo:lo+'–'+hi}</strong></p><div class="chipsl" role="group" aria-label="İsimler">${Array.from({length:hi-lo+1},(_,i)=>lo+i).map(id=>`<button class="chip ${focus===id?'primary':''}" data-act="fc" data-k="${id}" aria-pressed="${focus===id}">${pos(id)} ${esc(byId(id).isim)}</button>`).join('')}</div>
+    <small>${focus?'Yalnızca seçili isim tekrarlanır; kaldırmak için tekrar dokun.':'Tüm aralık döngüde çalar. Tek bir ismi tekrarlamak için üstüne dokun.'}</small>
+    <div class="row"><button data-act="r1">Sıradaki ders (${pos(Math.min(N,L+1))}–${pos(Math.min(N,L+daily))})</button>${td.n>0?`<button data-act="r2">Bugün öğrenilenler (${pos(Math.max(1,L-td.n+1))}–${pos(L)})</button>`:''}</div>
+    <div class="row"><input id="rlo" type="number" min="1" max="${N}" value="${lo}" aria-label="Başlangıç isim numarası" style="max-width:90px"><span style="align-self:center">–</span><input id="rhi" type="number" min="1" max="${N}" value="${hi}" aria-label="Bitiş isim numarası" style="max-width:90px"><button data-act="ra">Uygula</button></div></div>
+    <button class="primary sy-mark" data-act="go" ${tooFew?'disabled':''}>${running?'■ Durdur':'▶ Dinlemeyi başlat'}</button>
+    <div class="card"><div class="row" role="group" aria-label="Tekrar sayısı">${[5,10,0].map(n=>`<button data-act="rp" data-v="${n}" aria-pressed="${reps===n}" class="${reps===n?'primary':''}">${n?n+'×':'Sonsuz'}</button>`).join('')}</div>
+    <div class="row" role="group" aria-label="Ara">${[0,2,5].map(n=>`<button data-act="gp" data-v="${n}" aria-pressed="${gap===n}" class="${gap===n?'primary':''}">Ara ${n} sn</button>`).join('')}</div>
+    <div class="row" role="group" aria-label="Hız">${[1,0.75,0.5].map(n=>`<button data-act="rt" data-v="${n}" aria-pressed="${rate===n}" class="${rate===n?'primary':''}">Hız ${n}×</button>`).join('')}</div></div>`;status()}
+  function setRange(a,b2){a=Math.max(1,Math.min(N,a|0));b2=Math.max(a,Math.min(N,b2|0));lo=a;hi=b2;focus=0;if(running)stop();lastIdx=-2;msg='';body();paintName()}
+  view(`<div class="sy"><div class="sy-top"><a class="btn" href="#/learn" aria-label="Derse dön">←</a><strong style="flex:1;text-align:center">🔁 İsimleri dinle ve tekrarla</strong></div>
+    <div class="sy-pw"><div id="pl"></div></div><div id="lbig" class="sy-big" aria-live="off" style="min-height:26dvh"></div><p id="lst" class="ctx" style="text-align:center;margin:0" role="status"></p><div id="lbody"></div></div>`,
+    {go(){if(running)return stop('Durduruldu');const s=seg();if(!s||!player)return;count=0;msg='';running=true;lastIdx=-2;$('[data-act=go]').textContent='■ Durdur';go();paintName()},
+     fc(b){const k=+b.dataset.k;focus=focus===k?0:k;if(running)stop();lastIdx=-2;body();paintName()},
+     r1(){setRange(Math.min(N,L+1),Math.min(N,L+daily))},r2(){setRange(Math.max(1,L-td.n+1),L)},
+     ra(){setRange(+$('#rlo').value,+$('#rhi').value)},
+     rp(b){reps=+b.dataset.v;store2();body()},gp(b){gap=+b.dataset.v;store2();body()},rt(b){rate=+b.dataset.v;store2();try{player.setPlaybackRate(rate)}catch(e){}body()}});
+  body();paintName();
+  ytReady(e=>{
+    if(e){$('#lst').textContent='YouTube yüklenemedi (internet gerekli).';return}
+    if(!$('#pl'))return;
+    player=new window.YT.Player('pl',{videoId:Y.vid,host:'https://www.youtube-nocookie.com',width:'100%',height:'100%',playerVars:{playsinline:1,rel:0,modestbranding:1},events:{
+      onReady(){paintName()},
+      onError(ev){const c=ev&&ev.data;msg=[101,150,153].includes(c)?'Bu video gömülü oynatılamıyor; YouTube’da aç: youtu.be/'+Y.vid:'Video oynatılamadı (hata '+c+').';status()}}})});
+  timer=setInterval(()=>{
+    if(!player||!running)return;paintName();
+    if(waiting||Date.now()<ignore)return;const s=seg();if(!s)return;
+    if(now()>=s.end-0.05){count++;
+      if(reps&&count>=reps){stop('Tamamlandı: '+count+' tekrar ✓');return}
+      if(gap>0){try{player.pauseVideo()}catch(e){}waiting=true;status();gapT=setTimeout(()=>{if(running)go()},gap*1000)}else go()}
+    status()},100);
+  let wl=null;const lock=async()=>{try{if(navigator.wakeLock)wl=await navigator.wakeLock.request('screen')}catch(e){}};
+  const vis=()=>{if(!document.hidden)lock()};document.addEventListener('visibilitychange',vis);lock();
+  cleanup=()=>{clearInterval(timer);clearTimeout(gapT);document.removeEventListener('visibilitychange',vis);try{wl&&wl.release()}catch(e){}try{player&&player.destroy&&player.destroy()}catch(e){}player=null}}
+
 /* ---------- Yönlendirme ---------- */
-const routes={'':home,learn,list,review,quiz,cards:cardHub,follow,sync,stats,settings};
+const routes={'':home,learn,list,review,quiz,cards:cardHub,follow,sync,listen,stats,settings};
 function route(){const h=(location.hash.replace(/^#\/?/,'')||'').split('/')[0];const f=routes[h]||home;
-  if(cleanup){cleanup();cleanup=null}document.body.classList.toggle('sync-mode',h==='sync');
+  if(cleanup){cleanup();cleanup=null}document.body.classList.toggle('sync-mode',h==='sync'||h==='listen');
   $$('#nav a').forEach(a=>a.dataset.r===(routes[h]?h:'')?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
   f();window.scrollTo(0,0)}
 load();applyTheme();window.addEventListener('hashchange',route);route();
